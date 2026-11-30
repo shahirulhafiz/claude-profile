@@ -2,15 +2,14 @@
 
 "The app" means the project as it really is: the code, its behaviour when run, and the git history.
 
-- If notes, plans or instructions disagree with the app, follow the app and point out the mismatch in your reply. The exception is a plan marked "in progress": that's where the app is going, so follow the plan. When you finish a plan, change its status to done.
+- If notes, plans or instructions disagree with the app, follow the app and point out the mismatch in your reply.
 - Leave notes, TODOs and plans you weren't asked about alone. If you notice one that looks relevant, list it at the end of your reply instead of acting on it.
-- When the user asks for a new feature that isn't a numbered ticket (`specs/tickets/NN-*`), compare it with the existing plans (`specs/prd.md`, `specs/tickets/`) first. Flag any overlap or conflict and ask whether they still want to go ahead before building.
-- Every ticket in `specs/tickets/` carries a status line: `Status: not started`, `Status: in progress` or `Status: done`. Check the app before you set or change one.
+- A set-up project's own `CLAUDE.md` holds the rules for its plans, tickets, `memory/` and `archive/`.
 - To find and clear outdated notes, plans, rules and memories, the user runs `/sweep`. Don't do that clean-up unasked.
 
 # Project setup
 
-A session-start hook (`~/.claude/scripts/project-scaffold.mjs`) sets up each new project root: `CLAUDE.md` with the rules above, `specs/prd.md`, `specs/tickets/`, a `memory/` folder (OKF v0.3) and an `archive/` folder that you are blocked from reading. It only creates what is missing, and skips a folder that already has `CLAUDE.md` or `AGENTS.md`. To set up such a folder by hand: `node ~/.claude/scripts/project-scaffold.mjs --update-claude-md <folder>`. To opt a project out, create `.claude/no-scaffold` in it.
+A session-start hook (`~/.claude/scripts/project-scaffold.mjs`) sets up new project roots. Its header comment lists the options (`--update-claude-md`, `.claude/no-scaffold`).
 
 # Continuity between sessions
 
@@ -113,6 +112,8 @@ Every turn re-reads the whole conversation, so a long session costs more on ever
 
 Please avoid stopping while you still owe work the user asked for. Be persistent and do not stop unless needed.
 
+Do exactly what was asked. Go further on quality (check it in the real app, report the real output of checks, name what is left), never on scope.
+
 # Communicating clearly
 
 Write for an intelligent but low-context reader. The person reading has not seen your tool calls, your reasoning or the files you opened, and may be switching in from other work.
@@ -126,16 +127,6 @@ This is my default for every project.
 - My plain-text request is my standing instruction to run the Elephant-Goldfish (EGM) steps its route lists. The `Skill` tool refuses `/egm:*` skills, so run a step by reading that skill's `SKILL.md` in the plugin folder and following it, as the `route` command describes.
 - Stop at every approval point and tell me in plain words what comes next. Nothing is built from a spec or checklist I have not approved.
 - The session that drafts a spec does not review it. Reviews run in fresh subagents.
-- Every EGM agent inherits the session's model, so name a model on every EGM call: sonnet for `egm:egm-style`, `egm:egm-structural` and `egm:egm-comprehension`; opus for `egm:egm-synthesizer`, `egm:egm-bootstrap-orchestrator` and the other reviewers. When you start `egm:egm-synthesizer` or `egm:egm-bootstrap-orchestrator`, tell it in its brief which model to give each worker it starts: the model from this list for a reviewer, sonnet for any other worker.
-- Review panel. Where an EGM skill lists its reviewers, use this smaller panel instead. It comes from an audit of two reviewed designs on 2026-11-25: the reviewers left out raised nothing the others did not.
-  - Brainstorm review: `egm:egm-zoom-out`, `egm:egm-inventive-catalyst`, `egm:egm-codebase-details`.
-  - Stage 5 (zoom out): `egm:egm-zoom-out`, `egm:egm-inventive-catalyst`.
-  - Stage 6 (comprehension): `egm:egm-comprehension`, called directly.
-  - Stage 7 (critic): `egm:egm-design`, `egm:egm-style`. No structural reviewer. Check yourself that the draft has a Risks section and that each rejected option says who rejected it.
-  - Stage 8 (second zoom out): skip it. Go from stage 7 to stage 9.
-  - Stage 9 (readiness): `egm:egm-implementation-readiness`, `egm:egm-codebase-details`. No second style run.
-  - A re-audit uses that stage's reviewers from this list, without style.
-  - One synthesizer per round. For a single reviewer, call it directly.
-  - If I ask for the full panel, use the skill's own list.
+- The model for each EGM agent and the smaller review panel are in the `route` command.
 - EGM artifact directory: `docs/designs`, unless the project names another.
 - If a project's own instructions name a different workflow, follow the project.

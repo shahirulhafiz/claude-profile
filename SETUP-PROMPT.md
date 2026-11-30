@@ -63,15 +63,14 @@ Do not scaffold my existing projects on this machine, and do not commit or push 
 
 "The app" means the project as it really is: the code, its behaviour when run, and the git history.
 
-- If notes, plans or instructions disagree with the app, follow the app and point out the mismatch in your reply. The exception is a plan marked "in progress": that's where the app is going, so follow the plan. When you finish a plan, change its status to done.
+- If notes, plans or instructions disagree with the app, follow the app and point out the mismatch in your reply.
 - Leave notes, TODOs and plans you weren't asked about alone. If you notice one that looks relevant, list it at the end of your reply instead of acting on it.
-- When the user asks for a new feature that isn't a numbered ticket (`specs/tickets/NN-*`), compare it with the existing plans (`specs/prd.md`, `specs/tickets/`) first. Flag any overlap or conflict and ask whether they still want to go ahead before building.
-- Every ticket in `specs/tickets/` carries a status line: `Status: not started`, `Status: in progress` or `Status: done`. Check the app before you set or change one.
+- A set-up project's own `CLAUDE.md` holds the rules for its plans, tickets, `memory/` and `archive/`.
 - To find and clear outdated notes, plans, rules and memories, the user runs `/sweep`. Don't do that clean-up unasked.
 
 # Project setup
 
-A session-start hook (`~/.claude/scripts/project-scaffold.mjs`) sets up each new project root: `CLAUDE.md` with the rules above, `specs/prd.md`, `specs/tickets/`, a `memory/` folder (OKF v0.3) and an `archive/` folder that you are blocked from reading. It only creates what is missing, and skips a folder that already has `CLAUDE.md` or `AGENTS.md`. To set up such a folder by hand: `node ~/.claude/scripts/project-scaffold.mjs --update-claude-md <folder>`. To opt a project out, create `.claude/no-scaffold` in it.
+A session-start hook (`~/.claude/scripts/project-scaffold.mjs`) sets up new project roots. Its header comment lists the options (`--update-claude-md`, `.claude/no-scaffold`).
 
 # Continuity between sessions
 
@@ -174,6 +173,8 @@ Every turn re-reads the whole conversation, so a long session costs more on ever
 
 Please avoid stopping while you still owe work the user asked for. Be persistent and do not stop unless needed.
 
+Do exactly what was asked. Go further on quality (check it in the real app, report the real output of checks, name what is left), never on scope.
+
 # Communicating clearly
 
 Write for an intelligent but low-context reader. The person reading has not seen your tool calls, your reasoning or the files you opened, and may be switching in from other work.
@@ -187,17 +188,7 @@ This is my default for every project.
 - My plain-text request is my standing instruction to run the Elephant-Goldfish (EGM) steps its route lists. The `Skill` tool refuses `/egm:*` skills, so run a step by reading that skill's `SKILL.md` in the plugin folder and following it, as the `route` command describes.
 - Stop at every approval point and tell me in plain words what comes next. Nothing is built from a spec or checklist I have not approved.
 - The session that drafts a spec does not review it. Reviews run in fresh subagents.
-- Every EGM agent inherits the session's model, so name a model on every EGM call: sonnet for `egm:egm-style`, `egm:egm-structural` and `egm:egm-comprehension`; opus for `egm:egm-synthesizer`, `egm:egm-bootstrap-orchestrator` and the other reviewers. When you start `egm:egm-synthesizer` or `egm:egm-bootstrap-orchestrator`, tell it in its brief which model to give each worker it starts: the model from this list for a reviewer, sonnet for any other worker.
-- Review panel. Where an EGM skill lists its reviewers, use this smaller panel instead. It comes from an audit of two reviewed designs on 2026-11-25: the reviewers left out raised nothing the others did not.
-  - Brainstorm review: `egm:egm-zoom-out`, `egm:egm-inventive-catalyst`, `egm:egm-codebase-details`.
-  - Stage 5 (zoom out): `egm:egm-zoom-out`, `egm:egm-inventive-catalyst`.
-  - Stage 6 (comprehension): `egm:egm-comprehension`, called directly.
-  - Stage 7 (critic): `egm:egm-design`, `egm:egm-style`. No structural reviewer. Check yourself that the draft has a Risks section and that each rejected option says who rejected it.
-  - Stage 8 (second zoom out): skip it. Go from stage 7 to stage 9.
-  - Stage 9 (readiness): `egm:egm-implementation-readiness`, `egm:egm-codebase-details`. No second style run.
-  - A re-audit uses that stage's reviewers from this list, without style.
-  - One synthesizer per round. For a single reviewer, call it directly.
-  - If I ask for the full panel, use the skill's own list.
+- The model for each EGM agent and the smaller review panel are in the `route` command.
 - EGM artifact directory: `docs/designs`, unless the project names another.
 - If a project's own instructions name a different workflow, follow the project.
 ~~~~~~
@@ -751,10 +742,10 @@ if (block) {
 // newest reply in that transcript, so it is one turn behind. Prints at most one line and
 // always exits 0: it advises, it never blocks a prompt. Anything unexpected prints nothing.
 //
-// CONTEXT_WARN_TOKENS (default 250000) sets the size that triggers the note.
+// CONTEXT_WARN_TOKENS (default 150000) sets the size that triggers the note.
 import fs from 'node:fs';
 
-const DEFAULT_WARN_TOKENS = 250000;
+const DEFAULT_WARN_TOKENS = 150000;
 const RESUME_SHARE = 0.6;      // the resume note starts at this share of the warning size
 const RESUME_MINUTES = 60;     // idle for longer than this counts as a break
 const MB = 1024 * 1024;
@@ -1096,7 +1087,9 @@ Take the first row that fits. Say which route you picked and why, in one line.
 
 If two rows fit and the choice changes what gets built, ask the user which one. Otherwise pick and carry on.
 
-**Lite is self-contained.** `egm-lite` has its own plan, cold review, implementation and diff review. Follow it through; do not hand its result to `/build`.
+**Check the plans first.** Before a Full design or Lite route, if the project has `specs/prd.md` or `specs/tickets/` and the request is not a numbered ticket, compare the request with them. Flag any overlap or conflict and ask whether to go ahead.
+
+**Lite is self-contained.** `egm-lite` has its own plan, cold review, implementation and diff review. Follow it through; do not hand its result to `/build`. Its spec and diff reviews use the `reviewer` agent with model opus.
 
 ## 2. Rules for every route
 
@@ -1109,6 +1102,17 @@ If two rows fit and the choice changes what gets built, ask the user which one. 
 - **Project rules win.** If the project's own `CLAUDE.md` or docs name a different workflow, checks, agents or designs folder, follow the project.
 - **EGM must be installed.** If the skills folder is missing, stop and tell the user to install the plugin; do not make the steps up:
   `claude plugin marketplace add google/elephant-goldfish-model` then `claude plugin install egm@egm`.
+- **Models for EGM agents.** Every EGM agent inherits the session's model, so name a model on every EGM call: sonnet for `egm:egm-style`, `egm:egm-structural` and `egm:egm-comprehension`; opus for `egm:egm-synthesizer`, `egm:egm-bootstrap-orchestrator` and the other reviewers. When you start `egm:egm-synthesizer` or `egm:egm-bootstrap-orchestrator`, tell it in its brief which model to give each worker it starts: the model from this list for a reviewer, sonnet for any other worker.
+- **Review panel.** Where an EGM skill lists its reviewers, use this smaller panel instead. It comes from an audit of two reviewed designs on 2026-11-25: the reviewers left out raised nothing the others did not.
+  - Brainstorm review: `egm:egm-zoom-out`, `egm:egm-inventive-catalyst`, `egm:egm-codebase-details`.
+  - Stage 5 (zoom out): `egm:egm-zoom-out`, `egm:egm-inventive-catalyst`.
+  - Stage 6 (comprehension): `egm:egm-comprehension`, called directly.
+  - Stage 7 (critic): `egm:egm-design`, `egm:egm-style`. No structural reviewer. Check yourself that the draft has a Risks section and that each rejected option says who rejected it.
+  - Stage 8 (second zoom out): skip it. Go from stage 7 to stage 9.
+  - Stage 9 (readiness): `egm:egm-implementation-readiness`, `egm:egm-codebase-details`. No second style run.
+  - A re-audit uses that stage's reviewers from this list, without style.
+  - One synthesizer per round. For a single reviewer, call it directly.
+  - If the user asks for the full panel, use the skill's own list.
 - **Artifacts.** EGM artifact directory: `docs/designs`, unless the project names another. Approved specs are kept there.
 ~~~~~~
 
@@ -1128,8 +1132,8 @@ Work through these in order. Each step is one of the `egm` plugin's skills. The 
 
 1. **Brief** — `egm-brainstorm`. Settle the goal, the constraints and the open trade-offs with the user. It writes `concepts_brief.md`.
 2. **Draft** — `egm-draft`. You are the elephant: use everything you know about this project (its README, `CLAUDE.md`, existing plans and designs, the code and its tests) to write `design_draft.md`.
-3. **Review** — `egm-review` on the draft. Goldfish reviewers read it in fresh subagents with none of this conversation. Use the review panel from the Elephant-Goldfish section of the global `CLAUDE.md`, not the skill's full list; the same goes for the brainstorm review in step 1. If fresh subagents are not available, stop here rather than reviewing in this context.
-4. **Resolve** — `egm-resolve`. Settle each finding: fix the draft, or record why it stands. Put every architectural trade-off to the user; do not decide those yourself. Repeat steps 3 and 4 until no blocking finding is left.
+3. **Review** — `egm-review` on the draft. Goldfish reviewers read it in fresh subagents with none of this conversation. Use the review panel in `~/.claude/commands/route.md`, not the skill's full list; the same goes for the brainstorm review in step 1. If fresh subagents are not available, stop here rather than reviewing in this context.
+4. **Resolve** — `egm-resolve`. Settle each finding: fix the draft, or record why it stands. Put every architectural trade-off to the user; do not decide those yourself. Repeat steps 3 and 4 until no blocking finding is left, at most 2 review rounds. After that, show the user the open findings and ask how to go on.
 5. **Approval gate** — show the user the final spec and ask for approval. Stop until they answer.
 6. **Hand over** — once approved, save the spec in the artifact directory and continue with `/build <path to the spec>`.
 
@@ -1154,11 +1158,10 @@ Before the first edit, note the starting commit and any uncommitted changes. Lea
 
 You are the orchestrator: you brief the workers and check their results, they do the work. Give each worker the spec path, the files or area it owns, the constraints, and what done looks like.
 
-1. **Implement** — use the project's own developer agents in `.claude/agents/` when it has ones that fit the work; otherwise use general workers. Run workers in parallel only when they touch different files. For a change of a file or two, make it yourself.
+1. **Implement** — use the project's own developer agents in `.claude/agents/` when it has ones that fit the work; otherwise use the `builder` agent (model sonnet). Run workers in parallel only when they touch different files. For a change of a file or two, make it yourself.
 2. **Test** — add or update tests for the change, following the project's test conventions (a `test-author` agent if the project has one). Then run the project's own checks: the ones its README, `CLAUDE.md` or package scripts name (tests, type check, lint, build). Report their real output.
-3. **Review** — a fresh reviewer (the project's `code-reviewer` agent if it has one) judges the diff against the spec, without this conversation. On REVISE, fix and review again, at most 3 rounds; after that, stop and report what is still open.
-4. **Drift check** — `egm-drift-report` on the designs folder, to confirm the code matches the spec. The `Skill` tool refuses EGM skills: open `~/.claude/plugins/cache/egm/egm/<version>/skills/egm-drift-report/SKILL.md` (highest version folder) and follow it. If the build had to depart from the spec, update the spec and say so.
-5. **Report** — what changed, the real output of the checks, and anything not done.
+3. **Review** — a fresh reviewer (the project's `code-reviewer` agent if it has one, otherwise the `reviewer` agent with model opus) judges the diff against the spec, without this conversation. It also reports any place where the code departs from the spec. If the build had to depart from the spec, update the spec and say so. On REVISE, fix and review again, at most 3 rounds; after that, stop and report what is still open.
+4. **Report** — what changed, the real output of the checks, and anything not done.
 ~~~~~~
 
 ## File 15: merge into <CLAUDE>/settings.json

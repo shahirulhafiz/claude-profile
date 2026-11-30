@@ -27,7 +27,7 @@ It solves three problems:
 
 | Part | What it does | When it runs |
 | --- | --- | --- |
-| Global rules (`CLAUDE.md`) | Tells Claude which source to trust, how to treat plans and tickets, how to write memories, and how to use subagents. | Every session, every project |
+| Global rules (`CLAUDE.md`) | Tells Claude which source to trust, how to write memories, and how to use subagents. | Every session, every project |
 | Project scaffold | Creates `CLAUDE.md`, `specs/`, `memory/` and `archive/` in a new project root. | Automatically, when a session starts in a new project |
 | Session briefing | Gives Claude the latest log entries, tickets in progress and recent commits. | Automatically, at the start of every session |
 | Model check for workers | Blocks a subagent call that names no model, so workers do not quietly run on the session's most expensive model. | Automatically, before every subagent call |
@@ -63,14 +63,18 @@ flowchart TD
 
 The global `CLAUDE.md` loads in every session. The main rules are:
 
-- **The app wins over notes.** "The app" is the code, how it behaves when run, and the git history. If a note or plan disagrees with it, Claude follows the app and tells you about the mismatch. The one exception is a plan marked "in progress": that describes where the app is going, so Claude follows the plan.
+- **The app wins over notes.** "The app" is the code, how it behaves when run, and the git history. If a note or plan disagrees with it, Claude follows the app and tells you about the mismatch.
 - **Hands off what was not asked about.** Claude leaves other notes, TODOs and plans alone and lists the relevant ones at the end of its reply.
-- **Check before building.** For a feature request that is not a numbered ticket, Claude compares it with `specs/prd.md` and the tickets first, flags overlap or conflict, and asks before building.
-- **Ticket status.** Every ticket carries `Status: not started`, `Status: in progress` or `Status: done`, checked against the app.
 - **Workers get a named model.** Claude plans the work itself and gives tasks that can run side by side to subagents: sonnet for simple tasks, opus for harder ones, haiku for file search and logs. Every subagent call names its model.
 - **The leanest worker that can do the job.** `reader` to find and read files, `reviewer` to check a change or run a read-only command, `builder` to change files. See [Lean workers](#lean-workers).
 - **Route before changing.** A plain-text request for a change goes through a route first, and nothing is built from a spec or checklist you have not approved. See [Routing changes](#routing-changes).
 - **Sessions stay small.** One session per ticket or phase, with subagents doing the heavy reading and the building. See [Keeping the session small](#keeping-the-session-small).
+
+Each set-up project's own `CLAUDE.md`, written by the scaffold, adds the rules for its plans and tickets:
+
+- **Plans in progress.** A plan marked "in progress" describes where the app is going, so Claude follows the plan even where the app disagrees.
+- **Check before building.** For a feature request that is not a numbered ticket, Claude compares it with `specs/prd.md` and the tickets first, flags overlap or conflict, and asks before building.
+- **Ticket status.** Every ticket carries `Status: not started`, `Status: in progress` or `Status: done`, checked against the app.
 
 ### The model check
 
@@ -90,7 +94,7 @@ The rules in `CLAUDE.md` aim at three habits:
 - **Workers do the heavy reading and the building.** Claude reads the files it is about to edit. A survey of more than about three files, and a build from an approved spec, go to a subagent that reports back conclusions.
 - **Nothing is read twice.** A file already in the conversation is not read again unless it changed, and an image is looked at once.
 
-A hook runs `context-check.mjs` each time you send a message. It reads the size of the conversation from the session's transcript and adds one line for Claude in two cases: the conversation is at 250,000 tokens or more, or it is at 150,000 or more and has been idle for over an hour. After a break the note tells Claude to say so straight away, because the cost falls on the very next turn; otherwise it waits for the next approval point. The hook only advises. It cannot start or shorten a session, and it never blocks a message.
+A hook runs `context-check.mjs` each time you send a message. It reads the size of the conversation from the session's transcript and adds one line for Claude in two cases: the conversation is at 150,000 tokens or more, or it is at 90,000 or more and has been idle for over an hour. After a break the note tells Claude to say so straight away, because the cost falls on the very next turn; otherwise it waits for the next approval point. The hook only advises. It cannot start or shorten a session, and it never blocks a message.
 
 This came from measuring one long working session. Its conversation grew from 94,000 to 829,000 tokens with no reset. File reads by the main session made up 27% of that and files it wrote itself 20%. It was also picked up again after a 94-minute break at 453,000 tokens, which sent all of that again at full price.
 
@@ -124,7 +128,7 @@ The session that writes a spec or checklist never reviews it. Reviews run in fre
 
 Three parts make this work:
 
-- **The rule.** The last section of `CLAUDE.md`, "Making changes: route first". It also names the model for each reviewer and a smaller review panel.
+- **The rule.** The last section of `CLAUDE.md`, "Making changes: route first". It points to the `route` command, which names the model for each reviewer and a smaller review panel.
 - **Three commands.** `route` sorts the request; `design` and `build` run the full design route and the build route. Claude starts them itself; you do not type them.
 - **The plugin.** The steps of each route come from the Elephant-Goldfish (EGM) plugin, `egm@egm`, from the GitHub repository `google/elephant-goldfish-model`. It is not stored in this repository. The setup prompt downloads and installs it.
 
@@ -330,7 +334,7 @@ Paste the latest version of the same prompt again to update a machine.
 | Set up a project that already has `CLAUDE.md` or `AGENTS.md` | `node ~/.claude/scripts/project-scaffold.mjs --update-claude-md <folder>` |
 | Keep a project out of the automatic setup | Create an empty `.claude/no-scaffold` file in it |
 | Dream more or less often | Set the environment variables `DREAM_MIN_SESSIONS` (default 3) and `DREAM_MIN_HOURS` (default 24) |
-| Be told earlier or later that a conversation is large | Set the environment variable `CONTEXT_WARN_TOKENS` (default 250000). The note after a break starts at 60% of it. |
+| Be told earlier or later that a conversation is large | Set the environment variable `CONTEXT_WARN_TOKENS` (default 150000). The note after a break starts at 60% of it. |
 | Run a dream now | Type `/dream` when no proposals are waiting |
 
 ## What else is possible
@@ -464,6 +468,13 @@ Keep secrets out: no tokens, no `settings.json` from a real machine, no memory f
 ## Change log
 
 Newest first. Paste the latest [SETUP-PROMPT.md](SETUP-PROMPT.md) into Claude Code to bring a machine up to date.
+
+### 2026-11-30
+
+- **Brought the working process back in sync.** `build` now names the `builder` and `reviewer` worker types. `route` checks existing plans first and names the agent and model for the Lite reviews. `CLAUDE.md` no longer repeats the plan and ticket rules that the scaffold writes into each project.
+- **Did exactly what was asked.** `CLAUDE.md` now says to go further on quality, never on scope. The `design` review loop stops after 2 rounds.
+- **Cut token cost.** The drift check is gone from `build`; its reviewer reports departures from the spec instead. The model list and review panel moved from `CLAUDE.md` to `route.md`, and the "Project setup" section shrank to one line. The context note now starts at 150,000 tokens.
+- **Checklist names.** The previous checklist is now `docs/designs/2026-11-25-egm-setup-checklist.md`; the newest is `egm_lite_checklist.md`.
 
 ### 2026-11-25, fifth change
 

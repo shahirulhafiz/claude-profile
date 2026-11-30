@@ -24,7 +24,9 @@ Take the first row that fits. Say which route you picked and why, in one line.
 
 If two rows fit and the choice changes what gets built, ask the user which one. Otherwise pick and carry on.
 
-**Lite is self-contained.** `egm-lite` has its own plan, cold review, implementation and diff review. Follow it through; do not hand its result to `/build`.
+**Check the plans first.** Before a Full design or Lite route, if the project has `specs/prd.md` or `specs/tickets/` and the request is not a numbered ticket, compare the request with them. Flag any overlap or conflict and ask whether to go ahead.
+
+**Lite is self-contained.** `egm-lite` has its own plan, cold review, implementation and diff review. Follow it through; do not hand its result to `/build`. Its spec and diff reviews use the `reviewer` agent with model opus.
 
 ## 2. Rules for every route
 
@@ -37,4 +39,15 @@ If two rows fit and the choice changes what gets built, ask the user which one. 
 - **Project rules win.** If the project's own `CLAUDE.md` or docs name a different workflow, checks, agents or designs folder, follow the project.
 - **EGM must be installed.** If the skills folder is missing, stop and tell the user to install the plugin; do not make the steps up:
   `claude plugin marketplace add google/elephant-goldfish-model` then `claude plugin install egm@egm`.
+- **Models for EGM agents.** Every EGM agent inherits the session's model, so name a model on every EGM call: sonnet for `egm:egm-style`, `egm:egm-structural` and `egm:egm-comprehension`; opus for `egm:egm-synthesizer`, `egm:egm-bootstrap-orchestrator` and the other reviewers. When you start `egm:egm-synthesizer` or `egm:egm-bootstrap-orchestrator`, tell it in its brief which model to give each worker it starts: the model from this list for a reviewer, sonnet for any other worker.
+- **Review panel.** Where an EGM skill lists its reviewers, use this smaller panel instead. It comes from an audit of two reviewed designs on 2026-11-25: the reviewers left out raised nothing the others did not.
+  - Brainstorm review: `egm:egm-zoom-out`, `egm:egm-inventive-catalyst`, `egm:egm-codebase-details`.
+  - Stage 5 (zoom out): `egm:egm-zoom-out`, `egm:egm-inventive-catalyst`.
+  - Stage 6 (comprehension): `egm:egm-comprehension`, called directly.
+  - Stage 7 (critic): `egm:egm-design`, `egm:egm-style`. No structural reviewer. Check yourself that the draft has a Risks section and that each rejected option says who rejected it.
+  - Stage 8 (second zoom out): skip it. Go from stage 7 to stage 9.
+  - Stage 9 (readiness): `egm:egm-implementation-readiness`, `egm:egm-codebase-details`. No second style run.
+  - A re-audit uses that stage's reviewers from this list, without style.
+  - One synthesizer per round. For a single reviewer, call it directly.
+  - If the user asks for the full panel, use the skill's own list.
 - **Artifacts.** EGM artifact directory: `docs/designs`, unless the project names another. Approved specs are kept there.

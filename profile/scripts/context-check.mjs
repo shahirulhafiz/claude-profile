@@ -10,10 +10,10 @@
 // newest reply in that transcript, so it is one turn behind. Prints at most one line and
 // always exits 0: it advises, it never blocks a prompt. Anything unexpected prints nothing.
 //
-// CONTEXT_WARN_TOKENS (default 250000) sets the size that triggers the note.
+// CONTEXT_WARN_TOKENS (default 150000) sets the size that triggers the note.
 import fs from 'node:fs';
 
-const DEFAULT_WARN_TOKENS = 250000;
+const DEFAULT_WARN_TOKENS = 150000;
 const RESUME_SHARE = 0.6;      // the resume note starts at this share of the warning size
 const RESUME_MINUTES = 60;     // idle for longer than this counts as a break
 const MB = 1024 * 1024;

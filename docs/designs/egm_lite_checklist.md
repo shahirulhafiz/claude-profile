@@ -1,187 +1,149 @@
-# Checklist: put the Elephant-Goldfish (EGM) setup in the profile
+# Checklist: bring the working process back in sync and cut its token cost
 
-**Task.** The "route first" way of working exists on one machine only. A
-second machine set up from this repo has neither the EGM plugin nor the rule
-that uses it, so the smaller review panel cannot be applied there. Add the
-whole EGM setup to the profile, so the setup prompt installs it.
+**Task.** An audit on 2026-11-30 checked the whole working process: the global
+`CLAUDE.md`, the `route`, `design` and `build` commands, the three worker
+types, the hooks, and EGM plugin 0.1.1. The installed copies in `~/.claude`
+and `SETUP-PROMPT.md` match the repo. It found 9 gaps: 4 where files disagree,
+2 about doing exactly what was asked, and 3 about token cost. This checklist
+fixes all 9. The user asked for all 9 on 2026-11-30.
 
-The setup on the first machine is four pieces. None is in the repo today:
+**Baseline.** Starting commit `545d773`. Working tree clean.
+None needed.
 
-1. The plugin `egm@egm` (version 0.1.1 here), from the GitHub repository
-   `google/elephant-goldfish-model`.
-2. The section `# Making changes: route first (Elephant-Goldfish)` at the end
-   of `~/.claude/CLAUDE.md` (22 lines). It holds the review panel.
-3. Three commands in `~/.claude/commands/`: `route.md` (40 lines),
-   `design.md` (21) and `build.md` (18).
-4. The plugin switched on in `~/.claude/settings.json` (`enabledPlugins`
-   and `extraKnownMarketplaces`). `[⏳ ACK]` The install commands are taken
-   to write this themselves, so the profile does not carry it. The result
-   is visible in the settings file here, but not which command wrote it;
-   the first deferred test below settles it.
+## Change targets
 
-**Decision recorded.** The README change log (third change of 2026-11-25)
-says the panel is "not part of the profile". The user reversed that on
-2026-11-25 by asking for the EGM setup to be included in the repo.
+### Files that disagree
 
-**Baseline.** Commit `57ba9b3`, clean working tree. The one change before
-this task's first edit is a rename: the previous checklist is kept as
-[2026-11-25-lean-workers-checklist.md](2026-11-25-lean-workers-checklist.md).
+- [x] **1. `build.md` names the lean worker types.**
+  [profile/commands/build.md](../../profile/commands/build.md) step 1: use the
+  project's own agents in `.claude/agents/` when they fit, otherwise the
+  `builder` agent (model sonnet). Step 3: the project's `code-reviewer` if it
+  has one, otherwise the `reviewer` agent (model opus). *Why:* the global
+  `CLAUDE.md` rule "use the leanest agent type" came after `build.md`, which
+  still says "general workers", so builds fall back to the larger
+  `general-purpose` agent.
+- [x] **2. `route.md` checks existing plans first.**
+  [profile/commands/route.md](../../profile/commands/route.md), section 1 (after
+  the table): before a Full design or Lite route, if the project has
+  `specs/prd.md` or `specs/tickets/` and the request is not a numbered ticket,
+  compare it with them, flag any overlap or conflict, and ask whether to go
+  ahead. *Why:* the project rules require this check, and the router has no
+  step for it.
+- [x] **3. Name the agent and model for the Lite route's reviewers.**
+  `route.md`, section 2: `egm-lite` spec and diff reviews use the `reviewer`
+  agent with model opus. *Why:* the review panel covers `egm-review` stages
+  only. The model hook forces a model to be named but not which one, so each
+  session picks differently.
+- [x] **4. Load the notes-and-plans rules once.**
+  [profile/CLAUDE.md](../../profile/CLAUDE.md) "Notes, plans and the app":
+  delete the three bullets that the scaffold already writes into every
+  project's `CLAUDE.md` (the "in progress" plan rule, the
+  `specs/prd.md`/`specs/tickets/` comparison, the ticket status line). Replace
+  them with one line: "A set-up project's own `CLAUDE.md` holds the rules for
+  its plans, tickets, `memory/` and `archive/`." Keep the "follow the app"
+  definition, the "leave notes alone" bullet and the `/sweep` line, so the
+  general rule still covers folders that have no scaffold. The scaffold
+  ([project-scaffold.mjs](../../profile/scripts/project-scaffold.mjs)) stays as
+  it is. *Why:* the text is loaded twice in every set-up project. Trimming the
+  global copy fixes every existing project at once. Trimming the scaffold
+  would fix only new projects, and teammates who clone a project would lose
+  the rules.
 
-**Spec review.** A cold review by the `reviewer` type on 2026-11-25 raised
-seven points (two P1, three P2, two P3) and no blocker. All seven were
-accepted and are worked into the items below. The user approved the build
-on 2026-11-25 without a second spec review.
+### Doing exactly what was asked
 
-## Repo changes
+- [x] **5. Say what "exceed expectations" means.** `CLAUDE.md` "Finishing
+  work": add "Do exactly what was asked. Go further on quality (check it in
+  the real app, report the real output of checks, name what is left), never
+  on scope." *Why:* the rules block extra scope, but nothing says what doing
+  better looks like.
+- [x] **6. Limit the design review loop.**
+  [profile/commands/design.md](../../profile/commands/design.md) step 4: at
+  most 2 review rounds. After that, show the user the open findings and ask
+  how to go on. *Why:* "repeat until no blocking finding is left" has no cap,
+  while `build.md` stops after 3 rounds.
 
-- [x] Edit [profile/CLAUDE.md](../../profile/CLAUDE.md). Append the section
-  `# Making changes: route first (Elephant-Goldfish)` exactly as it stands in
-  `~/.claude/CLAUDE.md` (lines 120 to 141). After the edit the two files
-  differ in line endings at most.
-- [x] Create `profile/commands/route.md`, `profile/commands/design.md` and
-  `profile/commands/build.md` as exact copies of the three files in
-  `~/.claude/commands/`. Do not copy `design.md.bak-20261125-1004`.
-- [x] Edit [build-prompt.mjs](../../build-prompt.mjs), list `parts`. Add the
-  three commands after the two skills and before the hooks, with
-  destinations `<CLAUDE>/commands/<name>.md` and language `markdown`. That
-  makes 15 files: commands are Files 12 to 14, hooks become File 15.
-- [x] Edit [build-prompt.mjs](../../build-prompt.mjs), the instructions.
-  - Renumber the hooks step to File 15, in its heading and its one bullet
-    ("File 12 has three lists").
-  - Add a step "Files 12 to 14, commands": write them to
-    `<CLAUDE>/commands/` as `route.md`, `design.md` and `build.md`. Create
-    the folder if it is missing. If a file of the same name is there and
-    differs, back it up first, write the new one, and tell the user.
-  - Add a last step "The Elephant-Goldfish plugin". It runs only what is
-    missing, and shows what each command printed:
-    - `claude plugin list`. If it names `egm@egm` as enabled, nothing to do.
-    - If it names `egm@egm` but not as enabled, run
-      `claude plugin enable egm@egm`.
-    - Otherwise run `claude plugin marketplace list`. If no marketplace
-      `egm` is there, run
-      `claude plugin marketplace add google/elephant-goldfish-model`.
-      Then run `claude plugin install egm@egm`.
-    - If the `claude` command is not found, or the add, install or enable
-      fails, do not retry in a loop: finish the other steps, then report
-      the plugin as not installed, with the two commands for the user to
-      run, the note that they need git and access to github.com, and the
-      note that every change request will stop at the route until the
-      plugin is installed.
-  - The step also says the plugin is downloaded from GitHub and is not part
-    of this message, so the user knows what is fetched.
-  - `[⚠️ UNVERIFIED]` That the install needs git as well as network access
-    to github.com. Likely for a GitHub marketplace, not confirmed. The
-    prompt does not stop when git is missing; it names git in the fallback.
-- [x] Edit [build-prompt.mjs](../../build-prompt.mjs), the checks.
-  - Each of the three files in `<CLAUDE>/commands/` starts with a `---`
-    block that has `description`.
-  - `<CLAUDE>/plugins/cache/egm/egm/` has a version folder, and its
-    `skills/` holds `egm-lite`, `egm-brainstorm`, `egm-draft`,
-    `egm-review`, `egm-resolve`, `egm-drift-report` and `egm-bootstrap`
-    (the seven the commands call). Report the version found.
-  - `claude plugin list` shows `egm@egm` as enabled. Report that status
-    with the version. The folder alone proves nothing: it can be left over
-    from an uninstall.
-  - If the plugin step fell back, report these two plugin checks as
-    skipped (plugin not installed), not as failed, and do not try to
-    repair them.
-  - The closing line names the commands and the plugin among the things
-    that load at session start.
-- [x] Run `node build-prompt.mjs` to regenerate `SETUP-PROMPT.md`.
-- [x] Edit [README.md](../../README.md):
-  - a "What you get" row for routed changes;
-  - a short section "Routing changes" in "How it works": what the route
-    does, the three commands, the plugin and where it comes from, the
-    smaller panel with a link to
-    [2026-11-25-review-panel-checklist.md](2026-11-25-review-panel-checklist.md);
-  - three rows in the file table for the commands, and one line under it
-    saying the plugin is installed by the setup prompt, not stored here;
-  - "Set up a machine" and "Change the profile" mention the commands and
-    the plugin; the "Needs" line of "Set up a machine" adds git and access
-    to github.com, for the plugin;
-  - "Not verified" rows for the two open tests below;
-  - "By design": the setup prompt now downloads one thing, the plugin;
-  - a change log entry (fifth change of 2026-11-25) stating "15 files" and
-    that it reverses the "not part of the profile" line of the third
-    change. Leave the third entry as written, with one repair: its file
-    name `egm_lite_checklist.md` becomes
-    `2026-11-25-review-panel-checklist.md`, because the old name now holds
-    this checklist. That corrects a path, not what the entry says happened.
+### Token cost
 
-## Tests in the repo
+- [x] **7. Drop the drift check from `build.md`.** Delete step 4
+  (`egm-drift-report`) and renumber. Step 3's reviewer also reports any place
+  where the code departs from the spec. If the build had to depart, update
+  the spec and say so (this sentence moves from step 4 into step 3). *Why:*
+  `egm-drift-report` reads every design doc in the folder, plus the code each
+  one names, in the main conversation, on every build. The step 3 reviewer has
+  already checked the diff against the spec.
+- [x] **8. Shorten the global `CLAUDE.md`.**
+  - Move the EGM model bullet ("Every EGM agent inherits…") and the whole
+    "Review panel" bullet with its sub-bullets from `CLAUDE.md` into
+    `route.md` section 2, unchanged. In `CLAUDE.md`, leave one line: "The
+    model for each EGM agent and the smaller review panel are in the `route`
+    command."
+  - `design.md` step 3: point to the review panel in
+    `~/.claude/commands/route.md` instead of the global `CLAUDE.md`.
+  - Replace the "Project setup" section in `CLAUDE.md` with one line: the hook
+    `~/.claude/scripts/project-scaffold.mjs` sets up new project roots, and
+    the profile README covers its options. Check that the README already
+    describes `--update-claude-md` and `.claude/no-scaffold`; add them there
+    if not.
+  - *Why:* `CLAUDE.md` is about 12 KB and loads in every session of every
+    project. The panel and model list matter only on routed work, when
+    `route.md` is loaded anyway.
+- [x] **9. Warn about context size earlier.**
+  [profile/scripts/context-check.mjs](../../profile/scripts/context-check.mjs):
+  `DEFAULT_WARN_TOKENS` from 250000 to 150000, and the header comment to
+  match. The note after a break then starts at 90,000 tokens (60%). *Why:* each
+  turn re-reads the whole conversation, and 250K is late for that rule.
 
-- [x] `profile/CLAUDE.md` equals `~/.claude/CLAUDE.md`, and each file in
-  `profile/commands/` equals its file in `~/.claude/commands/`, ignoring
-  line endings.
-- [x] `node build-prompt.mjs` reports 15 files, and no file contains the
-  six-tilde fence (the script stops if one does).
-- [x] `SETUP-PROMPT.md` has headings File 1 to File 15, and every file
-  number named in the steps matches the heading of that file.
-- [x] The plugin commands in the prompt are right. Their shape matches
-  `claude plugin --help` and `claude plugin marketplace --help` (`list`,
-  `enable`, `install`, `marketplace list`, `marketplace add`). The source
-  and the plugin id match this machine's records:
-  `~/.claude/plugins/known_marketplaces.json` (`egm` is GitHub
-  `google/elephant-goldfish-model`) and `claude plugin list` (`egm@egm`).
-  The add and install commands are the same text as at the end of
-  `profile/commands/route.md`.
+### Keep the repo in step
 
-## Diff review fix (cold review by the `reviewer` type, 2026-11-25)
+- [x] **README.** [README.md](../../README.md): line 93 (250,000 / 150,000
+  becomes 150,000 / 90,000), line 127 (the panel is now in `route.md`), line
+  333 (default 150000), the `build` route description if it mentions the drift
+  check, and a change-log entry for 2026-11-30.
+- [x] **Checklist file names.** Rename the old
+  `docs/designs/egm_lite_checklist.md` to
+  `docs/designs/2026-11-25-egm-setup-checklist.md`, and this file to
+  `docs/designs/egm_lite_checklist.md`, as the README convention says (line
+  450). Fix any links to the old name.
+- [x] **Setup prompt.** Run `node build-prompt.mjs` so `SETUP-PROMPT.md`
+  holds the new files.
+- [x] **Install.** Copy the changed files from `profile/` to `~/.claude/`
+  (`CLAUDE.md`, `commands/route.md`, `commands/design.md`,
+  `commands/build.md`, `scripts/context-check.mjs`), so the fixes take effect
+  in the next session. Check each copy with `diff --strip-trailing-cr`.
 
-The review raised one point (P2) and confirmed the rest.
+## Tests
 
-- [x] Setup prompt, plugin step: the fallback now names the command that
-  failed. If the enable failed, it gives `claude plugin enable egm@egm`.
-  If the add or the install failed, or `claude` was not found, it gives
-  the two install commands. Before, a failed enable was answered with the
-  install commands, which do not switch on an installed plugin.
-  `SETUP-PROMPT.md` rebuilt.
+- `node --check profile/scripts/context-check.mjs`.
+- Feed the hook a sample transcript at 160K tokens and one at 140K. It must
+  print the note for the first and nothing for the second.
+- `node build-prompt.mjs` runs cleanly, and `git diff SETUP-PROMPT.md` shows
+  only the changed files.
+- `grep` finds no "Elephant-Goldfish section of the global `CLAUDE.md`" left
+  in `design.md`, and no `egm-drift-report` left in `build.md`.
 
-## Install on this machine
+## Exclusions agreed before review
 
-Nothing to install. The four pieces are already here and are the source of
-the repo copies. No file under `~/.claude/` is changed by this task.
-
-## Deferred empirical tests
-
-- [ ] `[⏳ ACK]` On the second machine, the new setup prompt installs the
-  plugin by itself. Confirmed here only that both commands exist in the
-  command line tool (`claude plugin --help`, 2026-11-25). Whether they run
-  cleanly from inside a setup session, and without a prompt the session
-  cannot answer, shows on the first real run. If they do not, the prompt's
-  fallback applies: it reports the two commands for the user to run.
-- [ ] `[⏳ ACK]` On the second machine, in a new session after setup, a
-  plain-text change request starts the route, and the agent list holds the
-  eight EGM agents the panel names: `egm:egm-zoom-out`,
-  `egm:egm-inventive-catalyst`, `egm:egm-codebase-details`,
-  `egm:egm-comprehension`, `egm:egm-design`, `egm:egm-style`,
-  `egm:egm-implementation-readiness` and `egm:egm-synthesizer`.
+- The scaffold's rules block is not changed (see item 4).
+- Projects that are already set up are not edited.
+- The EGM plugin's own files are not changed.
+- No commit. The user commits.
 
 ## Risks
 
-- The setup prompt now downloads third-party code. Until now it wrote only
-  files it carried. Accepted by the user's request; the step says so.
-- The plugin version is not pinned. A later version could rename a skill or
-  an agent that the commands or the panel name. The check of the seven
-  skill folders catches a renamed skill at setup; a renamed agent shows
-  only in a session. Accepted, no pin.
-- Without the plugin, the "route first" rule stops every change request on
-  that machine. The fallback text tells the user this and how to fix it.
-- A machine with no network, or no access to GitHub, cannot install the
-  plugin. Same fallback.
-- The commands point at `~/.claude/plugins/cache/egm/egm/<version>/`. If a
-  later Claude Code version stores plugins elsewhere, the commands and the
-  setup check both fail in the open, with "the plugin is not installed".
+- After item 8, a session that never loads `route.md` does not see the
+  review panel. That is the intent: only routed work uses it, and every
+  route begins with `route.md`.
+- After item 4, a folder with no scaffold loses the ticket rules. Such a
+  folder has no `specs/tickets/` for them to apply to.
 
-## Out of scope (agreed)
+## Diff review
 
-- Pinning the plugin to version 0.1.1.
-- Carrying `enabledPlugins` or `extraKnownMarketplaces` in
-  `profile/settings.hooks.json`. The install command writes them.
-- The other plugins and skills on this machine (brag, caveman, hyperframes
-  and the rest).
-- Changing the wording of the route section or the three commands.
-- Committing. The user commits when they choose.
+A fresh reviewer (opus) found 4 problems, none blocking. All 4 were fixed on 2026-11-30 with the user's yes:
+
+- [x] [P2] README still listed the plan and ticket rules as global rules (lines 30, 64-69). They now sit under the project rules.
+- [x] [P2] route.md said "If I ask for the full panel". Now "If the user asks".
+- [x] [P3] The CLAUDE.md "Project setup" line pointed at a README that is not installed. It now points at the script's header comment.
+- [x] [P3] The two bullets moved into route.md got bold labels.
 
 ---
 
