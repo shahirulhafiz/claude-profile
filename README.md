@@ -28,8 +28,8 @@ It solves three problems:
 | Part | What it does | When it runs |
 | --- | --- | --- |
 | Global rules (`CLAUDE.md`) | Tells Claude which source to trust, how to write memories, and how to use subagents. | Every session, every project |
-| Project scaffold | Creates `CLAUDE.md`, `specs/`, `memory/` and `archive/` in a new project root. | Automatically, when a session starts in a new project |
-| Session briefing | Gives Claude the latest log entries, tickets in progress and recent commits. | Automatically, at the start of every session |
+| Project scaffold | Creates `CLAUDE.md` (for Claude Code) and `.hermes.md` (for Hermes Agent), `specs/`, `memory/` and `archive/` in a new project root. The two rules files share one block that must stay the same; `--check-rules` reports when it differs. | Automatically, when a session starts in a new project |
+| Session briefing | Gives Claude the latest log entries, tickets in progress and recent commits, and warns when the shared rules in `CLAUDE.md` and `.hermes.md` differ. | Automatically, at the start of every session |
 | Model check for workers | Blocks a subagent call that names no model, so workers do not quietly run on the session's most expensive model. | Automatically, before every subagent call |
 | Context check | Adds a note for Claude when the conversation has grown large, or is picked up again after a break, so it suggests a new session at the next approval point. | Automatically, each time you send a message |
 | Lean worker types | Three subagent types, `reader`, `builder` and `reviewer`, that carry only the tools they need, so each starts with far less context than a general-purpose one. | Whenever Claude starts a subagent of that type |
@@ -70,11 +70,13 @@ The global `CLAUDE.md` loads in every session. The main rules are:
 - **Route before changing.** A plain-text request for a change goes through a route first, and nothing is built from a spec or checklist you have not approved. See [Routing changes](#routing-changes).
 - **Sessions stay small.** One session per ticket or phase, with subagents doing the heavy reading and the building. See [Keeping the session small](#keeping-the-session-small).
 
-Each set-up project's own `CLAUDE.md`, written by the scaffold, adds the rules for its plans and tickets:
+Each set-up project's own `CLAUDE.md`, written by the scaffold, adds the rules for its plans and tickets. The scaffold also writes `.hermes.md` with the same rules for a contributor who uses Hermes Agent, because each agent reads only its own file. The rules sit in a shared block that is identical in both files, plus one line for each agent about `archive/`; a change to the shared block goes into both files, and the session briefing warns when they differ:
 
 - **Plans in progress.** A plan marked "in progress" describes where the app is going, so Claude follows the plan even where the app disagrees.
 - **Check before building.** For a feature request that is not a numbered ticket, Claude compares it with `specs/prd.md` and the tickets first, flags overlap or conflict, and asks before building.
 - **Ticket status.** Every ticket carries `Status: not started`, `Status: in progress` or `Status: done`, checked against the app.
+- **Session log.** Before ending a turn that changed the project, the agent adds one line to `memory/log.md`, so a contributor without this profile gets the rule too.
+- **Keep both files in sync.** Project-specific rules go inside the shared block, in both `CLAUDE.md` and `.hermes.md`.
 
 ### The model check
 
@@ -138,7 +140,9 @@ Without the plugin, the route stops every request for a change and says the plug
 
 ### The scaffold
 
-A session-start hook runs `project-scaffold.mjs`. In a project root that has no `CLAUDE.md` or `AGENTS.md` yet, it creates the four parts shown in [What a project looks like](#what-a-project-looks-like). It only creates what is missing, never overwrites, and leaves alone any `specs/`, `memory/` or `archive/` folder the project already has. It skips your home folder, temp folders, git worktrees and subfolders of a repository.
+A session-start hook runs `project-scaffold.mjs`. In a project root that has no `CLAUDE.md` or `AGENTS.md` yet, it creates the parts shown in [What a project looks like](#what-a-project-looks-like), including `.hermes.md` for Hermes Agent. It only creates what is missing, never overwrites, and leaves alone any `specs/`, `memory/` or `archive/` folder the project already has. It skips your home folder, temp folders, git worktrees and subfolders of a repository.
+
+Hermes reads `.hermes.md` before `AGENTS.md` and `CLAUDE.md`, so the scaffold creates `.hermes.md` only when the project has no `AGENTS.md` and its `CLAUDE.md` holds the scaffold's rules; otherwise it says why it skipped it. It never edits an existing `.hermes.md`. `node project-scaffold.mjs --check-rules <folder>` only reads: it prints one warning line when the shared block in `CLAUDE.md` and `.hermes.md` differs, and nothing otherwise. The session briefing runs it at every session start.
 
 ### Memory in OKF
 
@@ -288,7 +292,8 @@ After the scaffold has run:
 
 ```text
 my-project/
-├── CLAUDE.md               the project rules (the app wins, tickets, memory, archive)
+├── CLAUDE.md               the project rules for Claude Code (the app wins, tickets, memory, archive)
+├── .hermes.md              the same rules for Hermes Agent; the shared block must match CLAUDE.md
 ├── specs/
 │   ├── prd.md              what the app must do
 │   └── tickets/
@@ -299,7 +304,7 @@ my-project/
 │   ├── log.md              what changed and what each session did, newest day first
 │   ├── README.md           the template for a memory file
 │   └── use-pnpm.md         one fact per file
-├── archive/                outdated material; Claude is blocked from reading it
+├── archive/                outdated material; agents must not read it (Claude Code is blocked)
 │   └── INDEX.md
 └── .claude/
     └── settings.json       the rule that blocks archive/
@@ -331,7 +336,8 @@ Paste the latest version of the same prompt again to update a machine.
 | --- | --- |
 | See and approve what Claude learned from past sessions | Type `/dream` |
 | Clean out outdated notes, plans and memories | Type `/sweep` |
-| Set up a project that already has `CLAUDE.md` or `AGENTS.md` | `node ~/.claude/scripts/project-scaffold.mjs --update-claude-md <folder>` |
+| Set up a project that already has `CLAUDE.md` or `AGENTS.md` | `node ~/.claude/scripts/project-scaffold.mjs --update-claude-md <folder>` (also creates `.hermes.md` unless the project has an `AGENTS.md`) |
+| Check that `CLAUDE.md` and `.hermes.md` share the same rules | `node ~/.claude/scripts/project-scaffold.mjs --check-rules <folder>` (prints nothing when they match) |
 | Keep a project out of the automatic setup | Create an empty `.claude/no-scaffold` file in it |
 | Dream more or less often | Set the environment variables `DREAM_MIN_SESSIONS` (default 3) and `DREAM_MIN_HOURS` (default 24) |
 | Be told earlier or later that a conversation is large | Set the environment variable `CONTEXT_WARN_TOKENS` (default 150000). The note after a break starts at 60% of it. |
@@ -436,8 +442,8 @@ One thing noticed and left as it is: a dream started inside a session also reads
 | --- | --- | --- |
 | `SETUP-PROMPT.md` | pasted into Claude Code | The whole profile in one prompt. Generated; do not edit by hand. |
 | `profile/CLAUDE.md` | `~/.claude/CLAUDE.md` | The global rules. |
-| `profile/scripts/project-scaffold.mjs` | `~/.claude/scripts/` | Sets up a project root. Only creates what is missing. |
-| `profile/scripts/session-brief.mjs` | `~/.claude/scripts/` | The start-of-session briefing, and the check for whether a dream is due. |
+| `profile/scripts/project-scaffold.mjs` | `~/.claude/scripts/` | Sets up a project root, with `CLAUDE.md` and `.hermes.md`. Only creates what is missing. `--check-rules` reports when their shared block differs. |
+| `profile/scripts/session-brief.mjs` | `~/.claude/scripts/` | The start-of-session briefing, the rules sync warning, and the check for whether a dream is due. |
 | `profile/scripts/session-digest.mjs` | `~/.claude/scripts/` | Shortens saved session transcripts into one digest for a dream. |
 | `profile/scripts/require-agent-model.mjs` | `~/.claude/scripts/` | Blocks a subagent call that names no model. |
 | `profile/scripts/context-check.mjs` | `~/.claude/scripts/` | Adds a note when the conversation is large or is resumed after a break. |
@@ -468,6 +474,13 @@ Keep secrets out: no tokens, no `settings.json` from a real machine, no memory f
 ## Change log
 
 Newest first. Paste the latest [SETUP-PROMPT.md](SETUP-PROMPT.md) into Claude Code to bring a machine up to date.
+
+### 2026-11-30, second change
+
+- **One rules file per agent.** The scaffold now writes `.hermes.md` for Hermes Agent next to `CLAUDE.md`, so a mixed team gets the same project rules whichever agent each person uses. Both files share one block between `<!-- project-rules:shared -->` markers, plus one line for each agent about `archive/`. The session-log rule moved into that block.
+- **No hidden rules.** `.hermes.md` is created only when the project has no `AGENTS.md` and its `CLAUDE.md` holds the scaffold's rules, because Hermes reads `.hermes.md` first. An existing `.hermes.md` is never edited.
+- **Sync check.** `project-scaffold.mjs --check-rules <folder>` prints one warning when the shared blocks differ, and the session briefing shows it. The plan is in [2026-11-30-project-rules-per-agent-checklist.md](docs/designs/2026-11-30-project-rules-per-agent-checklist.md).
+- **Agent-neutral templates.** `memory/index.md`, `memory/README.md` and `archive/INDEX.md` no longer assume Claude.
 
 ### 2026-11-30
 

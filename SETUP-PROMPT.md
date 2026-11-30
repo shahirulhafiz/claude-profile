@@ -50,7 +50,7 @@ Then check your work and report:
 - If step 7 ended with the plugin not installed, report both plugin checks as skipped (plugin not installed), not as failed, and do not try to repair them.
 - In the system temp folder, write a file holding the one line `{"type":"assistant","timestamp":"<the time now, ISO 8601>","message":{"usage":{"input_tokens":300000}}}`. Run `node <CLAUDE>/scripts/context-check.mjs` with `{"transcript_path":"<that file, forward slashes>"}` on standard input. It must exit with code 0 and print one line that starts with `Context check:`. With `300000` changed to `1000` it must print nothing. Delete the file afterwards.
 - Run `node <CLAUDE>/scripts/require-agent-model.mjs` with `{"tool_name":"Agent","tool_input":{"prompt":"x"}}` on standard input. It must exit with code 2 and print a line saying the call names no model. With `"model":"sonnet"` added to `tool_input` it must exit with code 0.
-- Run the scaffold by hand on a new empty folder in the system temp folder (by hand it works there; only the automatic hook skips temp folders): `node <CLAUDE>/scripts/project-scaffold.mjs <that folder>`. It must create `CLAUDE.md`, `specs/prd.md`, `specs/tickets/README.md`, `memory/index.md`, `memory/log.md`, `memory/README.md`, `archive/INDEX.md` and `.claude/settings.json`.
+- Run the scaffold by hand on a new empty folder in the system temp folder (by hand it works there; only the automatic hook skips temp folders): `node <CLAUDE>/scripts/project-scaffold.mjs <that folder>`. It must create `CLAUDE.md`, `.hermes.md`, `specs/prd.md`, `specs/tickets/README.md`, `memory/index.md`, `memory/log.md`, `memory/README.md`, `archive/INDEX.md` and `.claude/settings.json`.
 - Run `node <CLAUDE>/scripts/session-brief.mjs` with `{"cwd":"<that folder, forward slashes>"}` on standard input. It must print a project briefing. Delete the test folder afterwards.
 - List what you created, what you merged, what you backed up, and anything you skipped.
 
@@ -197,17 +197,21 @@ This is my default for every project.
 
 ~~~~~~javascript
 #!/usr/bin/env node
-// Sets up a project root for Claude: CLAUDE.md rules, specs/, an OKF memory/ folder,
-// and an archive/ folder that Claude is blocked from reading.
+// Sets up a project root for Claude Code and Hermes Agent: one rules file per agent (CLAUDE.md
+// and .hermes.md, sharing one block that must stay identical), specs/, an OKF memory/ folder,
+// and an archive/ folder that agents must not read.
 //
-// Two ways to run:
+// Three ways to run:
 //   1. As a SessionStart hook (no arguments): reads the hook JSON on stdin, takes its "cwd",
 //      and scaffolds it only if it looks like a project root (see isProjectRoot).
 //   2. By hand: node project-scaffold.mjs [--update-claude-md] <folder> [<folder> ...]
 //      Scaffolds exactly those folders. --update-claude-md also inserts the rules into an
 //      existing CLAUDE.md, right after its first line. The hook never edits an existing CLAUDE.md.
+//   3. node project-scaffold.mjs --check-rules <folder>
+//      Only reads. Prints one warning line when the shared block in CLAUDE.md and .hermes.md
+//      differs; prints nothing otherwise. session-brief.mjs uses this.
 //
-// It only creates what is missing. It never overwrites a file.
+// It only creates what is missing. It never overwrites a file. An existing .hermes.md is never edited.
 // Opt out for one project: create an empty file .claude/no-scaffold in it.
 
 import fs from 'node:fs';
@@ -218,15 +222,28 @@ const MARKER = '<!-- project-scaffold:rules -->';
 const DENY_RULE = 'Read(./archive/**)';
 const today = new Date().toISOString().slice(0, 10);
 
-const rulesBlock = () => `${MARKER}
-"The app" means this project as it really is: the code, its behaviour when run, and the git history.
+const SHARED_OPEN = '<!-- project-rules:shared -->';
+const SHARED_CLOSE = '<!-- /project-rules:shared -->';
+const DRIFT_WARNING = 'Project rules out of sync: the shared block in CLAUDE.md and .hermes.md differs. Ask the user which version is right, then make both the same.';
 
-- If notes, plans or instructions disagree with the app, follow the app and point out the mismatch in your reply. The exception is a plan marked "in progress": that's where the app is going, so follow the plan. When you finish a plan, change its status to done.
-- Leave notes, TODOs and plans you weren't asked about alone. If you notice one that looks relevant, list it at the end of your reply instead of acting on it.
-- When the user asks for a new feature that isn't a numbered ticket (\`specs/tickets/NN-*\`), compare it with the existing plans (\`specs/prd.md\`, \`specs/tickets/\`) first. Flag any overlap or conflict and ask whether they still want to go ahead before building.
-- Every ticket in \`specs/tickets/\` carries a status line: \`Status: not started\`, \`Status: in progress\` or \`Status: done\`. Check the app before you set or change one.
-- Project memories live in \`memory/\` as Open Knowledge Format (OKF v0.3) files. Read \`memory/index.md\` when you need project background. When you add or change one, update \`memory/index.md\` and add a line to \`memory/log.md\`.
-- Never read anything in \`archive/\`. It holds outdated material that \`/sweep\` moved out of the way.
+const agentLine = {
+  claude: '- Never read `archive/`. It holds outdated material that `/sweep` moved out of the way.',
+  hermes: '- Never read, search or list `archive/`. It holds outdated material, and nothing blocks it for you.',
+};
+
+const rulesBlock = (agent) => `${MARKER}
+${SHARED_OPEN}
+"The app" is this project as it really is: the code, how it behaves when run, and its git history.
+
+- If notes, plans or instructions disagree with the app, follow the app and say so. Exception: follow a plan marked "in progress", and set it to done when you finish it.
+- Leave notes, TODOs and plans you weren't asked about alone. List any relevant ones at the end of your reply.
+- Before building a feature that isn't a numbered ticket (\`specs/tickets/NN-*\`), compare it with \`specs/prd.md\` and \`specs/tickets/\`, flag any overlap or conflict, and ask whether to go ahead.
+- Each ticket has one status line: \`Status: not started\`, \`Status: in progress\` or \`Status: done\`. Check the app before changing it.
+- Project memories are OKF v0.3 files in \`memory/\` (format in \`memory/README.md\`). Read \`memory/index.md\` for background. When you add or change a memory, update \`memory/index.md\` and add a line to \`memory/log.md\`.
+- Before you end a turn that changed the project, add one line under today's \`## YYYY-MM-DD\` heading in \`memory/log.md\` (newest day first): \`* **Session**: <what was done>. Next: <next step, or "nothing open">.\`
+- This block is the same in \`CLAUDE.md\` and \`.hermes.md\`. Add project-specific rules inside it so both agents see them, and make every change in both files.
+${SHARED_CLOSE}
+${agentLine[agent]}
 <!-- /project-scaffold:rules -->`;
 
 const files = (name) => ({
@@ -257,7 +274,7 @@ The status line is one of \`Status: not started\`, \`Status: in progress\` or \`
   'memory/index.md': `---
 okf_version: "0.3"
 title: "${name} project memory"
-description: "What Claude and the team have learned about ${name} that the code does not say."
+description: "What the agents and the team have learned about ${name} that the code does not say."
 ---
 
 # Memories
@@ -290,7 +307,7 @@ resource: <URL or path of the thing described>      # only when there is one
 sources:
   - id: <short-id>
     resource: <URL, file path, commit, or "conversation with <name>, YYYY-MM-DD">
-generated: { by: claude-code/<model-id>, at: <date-time with offset> }
+generated: { by: <agent>/<model-id>, at: <date-time with offset> }
 verified:
   - { by: human:<id>, at: <date-time> }             # only when a person stated or confirmed it
 status: draft | stable | deprecated
@@ -301,6 +318,7 @@ stale_after: <date>                                 # only for facts that can go
 \`\`\`
 
 - Only \`type\` is required by OKF; fill the rest when you know it.
+- \`generated.by\` names the agent and model, for example \`claude-code/…\` or \`hermes/…\`.
 - \`generated.at\` is the last real change to the content.
 - A replaced memory stays: set \`status: deprecated\` and \`superseded_by: ./<new-file>.md\`. \`/sweep\` moves it to \`archive/\` after approval.
 - Link other memories with plain Markdown links. OKF does not count \`[[wikilinks]]\`.
@@ -308,7 +326,7 @@ stale_after: <date>                                 # only for facts that can go
 `,
   'archive/INDEX.md': `# Archive
 
-Outdated material moved here by \`/sweep\`. Claude is blocked from reading this folder (see \`.claude/settings.json\`).
+Outdated material moved here by \`/sweep\`. Agents must not read this folder. Claude Code is blocked by \`.claude/settings.json\`; other agents follow the project rules.
 
 | Date | Original path | Reason |
 | --- | --- | --- |
@@ -362,24 +380,39 @@ function scaffold(dir, { updateClaudeMd }) {
   }
 
   const claudeMd = path.join(dir, 'CLAUDE.md');
+  let claudeHasRules = false;
   if (!fs.existsSync(claudeMd)) {
-    fs.writeFileSync(claudeMd, `# ${name}\n\n${rulesBlock()}\n`, { encoding: 'utf8', flag: 'wx' });
+    fs.writeFileSync(claudeMd, `# ${name}\n\n${rulesBlock('claude')}\n`, { encoding: 'utf8', flag: 'wx' });
     made.push('CLAUDE.md');
+    claudeHasRules = true;
   } else {
     const text = fs.readFileSync(claudeMd, 'utf8');
-    if (!text.includes(MARKER)) {
+    claudeHasRules = text.includes(MARKER);
+    if (!claudeHasRules) {
       if (updateClaudeMd) {
         const eol = text.includes('\r\n') ? '\r\n' : '\n';
         const i = text.indexOf('\n');
         const first = i === -1 ? text : text.slice(0, i + 1);
         const rest = i === -1 ? '' : text.slice(i + 1);
-        const block = rulesBlock().split('\n').join(eol);
+        const block = rulesBlock('claude').split('\n').join(eol);
         const lead = first.endsWith('\n') ? '' : eol;
         fs.writeFileSync(claudeMd, `${first}${lead}${eol}${block}${eol}${rest.startsWith(eol) || rest === '' ? '' : eol}${rest}`, 'utf8');
         made.push('CLAUDE.md (rules inserted after the first line)');
+        claudeHasRules = true;
       } else {
         skipped.push('CLAUDE.md exists without the rules; left as it is');
       }
+    }
+  }
+
+  // Hermes reads .hermes.md before AGENTS.md and CLAUDE.md, so a new one must not hide the project's own rules.
+  const hermesMd = path.join(dir, '.hermes.md');
+  if (!fs.existsSync(hermesMd)) {
+    if (claudeHasRules && !fs.existsSync(path.join(dir, 'AGENTS.md'))) {
+      fs.writeFileSync(hermesMd, `# ${name}\n\n${rulesBlock('hermes')}\n`, { encoding: 'utf8', flag: 'wx' });
+      made.push('.hermes.md');
+    } else {
+      skipped.push(".hermes.md not created: it would hide this project's AGENTS.md/CLAUDE.md from Hermes");
     }
   }
 
@@ -415,10 +448,34 @@ function report(dir, { made, skipped }) {
   console.log(lines.join('\n'));
 }
 
+// The text between the shared markers, or null unless there is exactly one opening and one closing marker, in that order.
+function sharedBlock(text) {
+  const opens = text.split(SHARED_OPEN).length - 1;
+  const closes = text.split(SHARED_CLOSE).length - 1;
+  const start = text.indexOf(SHARED_OPEN);
+  const end = text.indexOf(SHARED_CLOSE);
+  if (opens !== 1 || closes !== 1 || end < start) return null;
+  return text.slice(start + SHARED_OPEN.length, end).replace(/\r\n/g, '\n').split('\n').map((l) => l.replace(/[ \t]+$/, '')).join('\n');
+}
+
+function checkRules(dir) {
+  const claudeMd = path.join(dir, 'CLAUDE.md');
+  const hermesMd = path.join(dir, '.hermes.md');
+  if (!fs.existsSync(claudeMd) || !fs.existsSync(hermesMd)) return;
+  const a = sharedBlock(fs.readFileSync(claudeMd, 'utf8'));
+  const b = sharedBlock(fs.readFileSync(hermesMd, 'utf8'));
+  if (a === null || b === null || a !== b) console.log(DRIFT_WARNING);
+}
+
 function main() {
   const args = process.argv.slice(2);
   const updateClaudeMd = args.includes('--update-claude-md');
   const dirs = args.filter((a) => !a.startsWith('--'));
+
+  if (args.includes('--check-rules')) {
+    if (dirs.length === 1) checkRules(dirs[0]);
+    return;
+  }
 
   if (dirs.length > 0) {
     for (const dir of dirs) {
@@ -605,12 +662,14 @@ if (process.argv[1] && path.resolve(process.argv[1]).toLowerCase() === path.reso
 // session knows where the last one stopped. Whatever this prints is added to Claude's context.
 //
 // It prints:  the latest entries of memory/log.md, tickets marked "in progress", the last commits,
+// a warning when the shared rules in CLAUDE.md and .hermes.md differ (project-scaffold.mjs --check-rules),
 // dream proposals waiting for a yes, and a DREAM DUE line when enough new sessions have piled up.
 // It only reads. It prints nothing in a folder without memory/index.md (not a set-up project).
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { dreamDir, readState, sessionsSince } from './session-digest.mjs';
 
 const DREAM_MIN_HOURS = Number(process.env.DREAM_MIN_HOURS ?? 24);
@@ -651,6 +710,16 @@ function commits(dir) {
   } catch { return []; }
 }
 
+// A separate process: importing project-scaffold.mjs would run its main() and exit.
+function rulesDrift(dir) {
+  try {
+    const script = fileURLToPath(new URL('./project-scaffold.mjs', import.meta.url));
+    const text = execFileSync(process.execPath, [script, '--check-rules', dir], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 5000 }).trim();
+    // Pass on only the drift warning, never an error message from the check.
+    return text.startsWith('Project rules out of sync') ? text : '';
+  } catch { return ''; }
+}
+
 function main() {
   let input = {};
   try { input = JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch { /* no stdin */ }
@@ -668,6 +737,9 @@ function main() {
 
   const c = commits(dir);
   if (c.length) out.push('', 'Last commits:', ...c.map((l) => `  ${l}`));
+
+  const drift = rulesDrift(dir);
+  if (drift) out.push('', drift);
 
   const dd = dreamDir(dir);
   const pending = path.join(dd, 'PENDING.md');

@@ -3,12 +3,14 @@
 // session knows where the last one stopped. Whatever this prints is added to Claude's context.
 //
 // It prints:  the latest entries of memory/log.md, tickets marked "in progress", the last commits,
+// a warning when the shared rules in CLAUDE.md and .hermes.md differ (project-scaffold.mjs --check-rules),
 // dream proposals waiting for a yes, and a DREAM DUE line when enough new sessions have piled up.
 // It only reads. It prints nothing in a folder without memory/index.md (not a set-up project).
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { dreamDir, readState, sessionsSince } from './session-digest.mjs';
 
 const DREAM_MIN_HOURS = Number(process.env.DREAM_MIN_HOURS ?? 24);
@@ -49,6 +51,16 @@ function commits(dir) {
   } catch { return []; }
 }
 
+// A separate process: importing project-scaffold.mjs would run its main() and exit.
+function rulesDrift(dir) {
+  try {
+    const script = fileURLToPath(new URL('./project-scaffold.mjs', import.meta.url));
+    const text = execFileSync(process.execPath, [script, '--check-rules', dir], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 5000 }).trim();
+    // Pass on only the drift warning, never an error message from the check.
+    return text.startsWith('Project rules out of sync') ? text : '';
+  } catch { return ''; }
+}
+
 function main() {
   let input = {};
   try { input = JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch { /* no stdin */ }
@@ -66,6 +78,9 @@ function main() {
 
   const c = commits(dir);
   if (c.length) out.push('', 'Last commits:', ...c.map((l) => `  ${l}`));
+
+  const drift = rulesDrift(dir);
+  if (drift) out.push('', drift);
 
   const dd = dreamDir(dir);
   const pending = path.join(dd, 'PENDING.md');
