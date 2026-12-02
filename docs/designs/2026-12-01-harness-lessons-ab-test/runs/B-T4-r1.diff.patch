@@ -1,0 +1,27 @@
+diff --git a/invkit/pricing.py b/invkit/pricing.py
+index 4f4b2f0..a9f72e9 100644
+--- a/invkit/pricing.py
++++ b/invkit/pricing.py
+@@ -46,7 +46,7 @@ def order_size_discount_pct(qty):
+     if qty >= 200:
+         return 18
+     if qty >= 100:
+-        return 12
++        return 15
+     if qty >= 50:
+         return 6
+     if qty >= 20:
+diff --git a/memory/log.md b/memory/log.md
+index 9ee9c82..09bdddc 100644
+--- a/memory/log.md
++++ b/memory/log.md
+@@ -1,3 +1,5 @@
+ ## 2026-12-01
+ 
++* **Build 04**: Changed `order_size_discount_pct` 100-199 tier from 12 to 15 in `invkit/pricing.py`; 04.1 proven by `test_bulk_tier_100_units_gets_15`. Next: user decides how to handle `test_line_total_bulk_100` (expects 88.0, now 85.0). Blocked: 04.2 can't hold while test files stay unedited. Verdict: FAIL (no cold review run), NOT RUN: 0, evidence: docs/evidence/2026-12-01/04-bulk-tier-checks.txt
++
+ * **Creation**: Memory bundle created.
+
+# git status --porcelain
+ M invkit/pricing.py
+ M memory/log.md

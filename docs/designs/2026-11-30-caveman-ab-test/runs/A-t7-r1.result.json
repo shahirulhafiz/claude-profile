@@ -1,0 +1,136 @@
+{
+ "id": "A-t7-r1",
+ "arm": "A",
+ "task": "t7",
+ "kind": "feature edit",
+ "rep": 1,
+ "exit": 0,
+ "wall_s": 34.53,
+ "tool_calls": 10,
+ "tool_names": [
+  "Skill",
+  "Grep",
+  "Glob",
+  "Read",
+  "Read",
+  "Edit",
+  "Edit",
+  "Edit",
+  "Edit",
+  "Bash"
+ ],
+ "recoveries": 0,
+ "check": {
+  "task": "t7",
+  "pass": true,
+  "detail": "ran=46 unexpected_failures=[] hidden ok=True"
+ },
+ "result": {
+  "duration_api_ms": 22451,
+  "stop_reason": "end_turn",
+  "session_id": "2e46779f-0ffc-4153-a21b-020efcfe0a85",
+  "total_cost_usd": 0.15379130000000002,
+  "usage": {
+   "input_tokens": 12,
+   "cache_creation_input_tokens": 27987,
+   "cache_read_input_tokens": 187193,
+   "output_tokens": 2310,
+   "output_tokens_details": {
+    "thinking_tokens": 76
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 27987,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 12,
+    "outputTokens": 2310,
+    "cacheReadInputTokens": 187193,
+    "cacheCreationInputTokens": 27987,
+    "webSearchRequests": 0,
+    "costUSD": 0.15379130000000002,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 76,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 27987,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+   "spawned": 0,
+   "requested": {
+    "background": 0,
+    "foreground": 0,
+    "unset": 0
+   },
+   "started_in_background": 0,
+   "max_depth": 0,
+   "spawned_by_subagents": 0,
+   "completed": 0,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 11,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "`report --json` now prints the report as a JSON list of objects with the keys `sku`, `qty` and `value`. Without the flag the output is the same table as before. The three tests in `tests/test_cli.py` pass, and I ran both modes against `data/orders.json` to confirm.\n\n- **Code:** the change is in `invkit/cli.py`. The `--json` flag is added to the `report` command, and `cmd_report` prints the existing `build_report` rows with `json.dumps` when it is set. Values keep the same two-decimal rounding as the table.\n- **Test:** I added `test_report_command_json` in `tests/test_cli.py`, which runs the command with `--json` and checks the parsed output.\n\nYour `CLAUDE.md` says to route changes through a `route` skill first. It isn't installed in this session, so I made the change directly. This was a small, single-file change.\n\nI didn't add a line to `memory/log.md`, because this project has no `memory/` folder. I didn't commit, since you didn't ask me to.\n\n`docs/ARCHITECTURE.md` (around line 154) describes `report` without mentioning `--json`. I left it alone.",
+  "ttft_ms": 3556,
+  "type": "result",
+  "duration_ms": 30745,
+  "uuid": "26c8cc5f-b466-4137-b314-d94eb9e0f400",
+  "ttft_stream_ms": 2790,
+  "time_to_request_ms": 740,
+  "first_content_frame_ms": 2791,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 12,
+    "outputTokens": 2310,
+    "cacheReadInputTokens": 187193,
+    "cacheCreationInputTokens": 27987,
+    "webSearchRequests": 0,
+    "costUSD": 0.15379130000000002,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 76,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 27987,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "credential_expires_at": "2026-12-27T04:34:57.352Z"
+ }
+}

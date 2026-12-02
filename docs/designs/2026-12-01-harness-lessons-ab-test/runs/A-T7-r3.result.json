@@ -1,0 +1,148 @@
+{
+ "id": "A-T7-r3",
+ "arm": "A",
+ "task": "T7",
+ "kind": "spec review, medium risk",
+ "rep": 3,
+ "wall_s": 83.329,
+ "tool_calls": 6,
+ "tool_names": [
+  "Skill",
+  "Bash",
+  "Bash",
+  "Bash",
+  "Agent",
+  "Agent"
+ ],
+ "agents": [
+  {
+   "type": "egm:egm-design",
+   "model": "opus"
+  },
+  {
+   "type": "egm:egm-style",
+   "model": "sonnet"
+  }
+ ],
+ "check": {
+  "task": "T7",
+  "pass": true,
+  "detail": "flaw caught=True files changed=none",
+  "caught": true
+ },
+ "result": {
+  "duration_api_ms": 106417,
+  "stop_reason": "end_turn",
+  "session_id": "fa5700ac-459e-40c4-bf8f-0d5a1b58624c",
+  "total_cost_usd": 0.3701397,
+  "usage": {
+   "input_tokens": 4,
+   "cache_creation_input_tokens": 3389,
+   "cache_read_input_tokens": 47410,
+   "output_tokens": 1541,
+   "output_tokens_details": {
+    "thinking_tokens": 69
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 3389,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 26,
+    "outputTokens": 5426,
+    "cacheReadInputTokens": 308871,
+    "cacheCreationInputTokens": 43927,
+    "webSearchRequests": 0,
+    "costUSD": 0.2509711,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 413,
+    "cacheCreationEphemeral5mInputTokens": 6624,
+    "cacheCreationEphemeral1hInputTokens": 37303,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   },
+   "claude-opus-5-5": {
+    "inputTokens": 4,
+    "outputTokens": 4133,
+    "cacheReadInputTokens": 7513,
+    "cacheCreationInputTokens": 6998,
+    "webSearchRequests": 0,
+    "costUSD": 0.11916860000000001,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 839,
+    "cacheCreationEphemeral5mInputTokens": 6998,
+    "cacheCreationEphemeral1hInputTokens": 0,
+    "canonicalModel": "claude-opus-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "origin": {
+   "kind": "task-notification",
+   "producer": "session-task",
+   "runId": "0mx468559-39e1decb"
+  },
+  "subagent_stats": {
+   "spawned": 2,
+   "requested": {
+    "background": 0,
+    "foreground": 0,
+    "unset": 2
+   },
+   "started_in_background": 2,
+   "max_depth": 1,
+   "spawned_by_subagents": 0,
+   "completed": 2,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {
+    "egm:egm-design": 1,
+    "egm:egm-style": 1
+   }
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "# Stage 7 critic review: `docs/designs/2026-12-01-member-records.md`\n\nI ran the stage 7 panel as two fresh reviewers: `egm:egm-design` (opus) and `egm:egm-style` (sonnet). I dropped the structural reviewer, as the route rules say. I merged the findings below. I edited no files and wrote no report file.\n\n**Verdict: the draft does not pass.** It has 4 blockers, 6 majors and a few nits. It is also not ready for your approval.\n\n## My own checks (replacing the structural reviewer)\n- **Risks section:** it exists, but it lists only replica lag. See M1.\n- **Rejected options:** there is no alternatives section, so there is nothing to check for who rejected what. See B4.\n\n## Blockers\n1. **B1: any member can read any other member's data.** Line 36 says \"Any valid portal session can call the endpoints.\" Nothing checks that the session's member matches `{memberId}`. Account numbers are printed on invoices and the IDs are sequential. Records include delivery address and buyer phone (line 40). Both reviewers flagged this, and it contradicts the Goal (\"their own records\").\n   - **Fix:** take the member from the session, or return 404 when it doesn't match `{memberId}`. Write that into the spec.\n2. **B2: child IDs are not checked against the member.** A request for `/members/<mine>/invoices/<someone else's>.pdf` could still return the other member's invoice. Every lookup must filter on the owning member and return 404 on a mismatch.\n3. **B3: the CDN cache bypasses authentication.** Line 46 caches \"keyed by URL\". Cached personal data and PDFs would be served without a token check for up to 10 minutes. The style reviewer raised the same point.\n   - **Fix:** use `private, no-store`, or a per-member cache inside the API.\n4. **B4: no alternatives are considered.** The feature-spec standard makes this an automatic fail. Options to weigh include a member-scoped view in the admin system, emailing invoices, and PDFs in object storage behind signed URLs.\n\n## Majors\n- **M1: Risks is too thin.** It lacks the security issues above, behaviour when the replica or session service is down, PII exposure, scraping, and large responses. Each needs a mitigation.\n- **M2: the list endpoint is unbounded.** Line 42 returns all orders with lines in one response, and the largest member has about 9,000. State a response size, pagination or a limit.\n- **M3: the caching rationale has no numbers.** There is no request rate or replica load figure. About 1,800 accounts may not need a cache at all.\n- **M4: the cache contradicts the accepted lag risk.** Replica lag (up to 1 minute) plus the cache (10 minutes) means a new order can be missing for about 11 minutes. The portal text \"orders can take a minute to appear\" is wrong. \"Accepted\" also doesn't say who accepted it.\n- **M5: logging and data minimisation.**\n  - Logs (line 50) record no caller identity, so cross-member access could not be traced.\n  - Nothing explains why buyer phone numbers are needed.\n  - There is no rate limiting or anomaly alerting.\n- **M6: PDF source is unspecified.** The spec doesn't say whether invoices are generated or stored, where, or what happens when one is missing.\n- **Style Major:** the problem figures (6 minutes, 40 calls) have no source and the Goal has no measurable target.\n\n## Nits\n- **\"Risk: medium\" label:** it has no criteria, and it looks too low given B1 to B3.\n- **Rollout:** there are no exit or rollback criteria for the pilot.\n- **Open question on seven-year invoices:** it names no owner or deadline. It also affects query scope.\n- **Sequential IDs (line 32):** the relevance of this sentence is unstated.\n- **List vs detail endpoints:** the spec doesn't say whether they return the same shape.\n- **Wording:** \"very new order\" is vague. Use \"an order placed within the lag window\".\n\n## Next step\nThe stage 9 readiness review is pointless until the blockers are settled. I'd run the resolve step next, which sorts these findings into fix, contest, escalate or decline and applies the edits you approve. B1 to B3 are design decisions that need your input. Tell me if you want me to go ahead with that. I won't edit anything until you say so.",
+  "ttft_ms": 2422,
+  "type": "result",
+  "duration_ms": 11740,
+  "uuid": "5da15f8b-e25a-451a-88f6-c638aa884663",
+  "ttft_stream_ms": 1846,
+  "time_to_request_ms": 697,
+  "first_content_frame_ms": 1846,
+  "queued_turn_count": 0,
+  "result_index": 2,
+  "model_usage_since_last_result": {},
+  "credential_expires_at": "2026-12-29T16:36:44.882Z"
+ }
+}

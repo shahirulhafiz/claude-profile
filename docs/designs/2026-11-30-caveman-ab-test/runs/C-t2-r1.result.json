@@ -1,0 +1,136 @@
+{
+ "id": "C-t2-r1",
+ "arm": "C",
+ "task": "t2",
+ "kind": "failing test fix",
+ "rep": 1,
+ "exit": 0,
+ "wall_s": 43.486,
+ "tool_calls": 10,
+ "tool_names": [
+  "Bash",
+  "Bash",
+  "Read",
+  "Read",
+  "Edit",
+  "Bash",
+  "Read",
+  "Read",
+  "Edit",
+  "Bash"
+ ],
+ "recoveries": 0,
+ "check": {
+  "task": "t2",
+  "pass": true,
+  "detail": "ran=45 unexpected_failures=[] tests_unmodified=True"
+ },
+ "result": {
+  "duration_api_ms": 16888,
+  "stop_reason": "end_turn",
+  "session_id": "35cfe5f7-9011-4a27-ba3c-91b6dcdefc30",
+  "total_cost_usd": 0.1118432,
+  "usage": {
+   "input_tokens": 14,
+   "cache_creation_input_tokens": 16632,
+   "cache_read_input_tokens": 237972,
+   "output_tokens": 2149,
+   "output_tokens_details": {
+    "thinking_tokens": 65
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 16632,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 14,
+    "outputTokens": 2149,
+    "cacheReadInputTokens": 237972,
+    "cacheCreationInputTokens": 16632,
+    "webSearchRequests": 0,
+    "costUSD": 0.1118432,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 65,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 16632,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+   "spawned": 0,
+   "requested": {
+    "background": 0,
+    "foreground": 0,
+    "unset": 0
+   },
+   "started_in_background": 0,
+   "max_depth": 0,
+   "spawned_by_subagents": 0,
+   "completed": 0,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 11,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "All 45 tests pass. Two source bugs fixed:\n\n- `invkit/csvio.py` `parse_line`: split on every comma, so `\"Widget, large\"` broke into two fields. It is now a quote-aware parser. Quotes are stripped, and `\"\"` is read as an escaped quote, which matches `format_field`. Unquoted fields are still whitespace-stripped.\n- `invkit/dates.py` `business_days_between`: the loop used `<=`, but the docstring says the range is half-open `[start, end)`. Changed to `<`.\n\n`tools/run_checks.py` still reports 1 failure, CHK-217: duplicate SKU `ZX-0042` in `data/inventory.csv` (rows 62 and 82). That is a data problem, not a source bug, and the test suite does not cover it. I left it alone. Say if you want it fixed.\n\nI did not write a `memory/log.md` line because there is no `memory/` folder.",
+  "ttft_ms": 2292,
+  "type": "result",
+  "duration_ms": 38937,
+  "uuid": "2f316b9f-5f18-4ffd-ad2c-7d96a6bbc40d",
+  "ttft_stream_ms": 1973,
+  "time_to_request_ms": 1208,
+  "first_content_frame_ms": 1973,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 14,
+    "outputTokens": 2149,
+    "cacheReadInputTokens": 237972,
+    "cacheCreationInputTokens": 16632,
+    "webSearchRequests": 0,
+    "costUSD": 0.1118432,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 65,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 16632,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "credential_expires_at": "2026-12-27T04:34:57.352Z"
+ }
+}

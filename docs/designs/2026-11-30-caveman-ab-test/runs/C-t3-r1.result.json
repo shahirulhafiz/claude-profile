@@ -1,0 +1,129 @@
+{
+ "id": "C-t3-r1",
+ "arm": "C",
+ "task": "t3",
+ "kind": "noisy log diagnosis",
+ "rep": 1,
+ "exit": 0,
+ "wall_s": 15.106,
+ "tool_calls": 3,
+ "tool_names": [
+  "Grep",
+  "Grep",
+  "Grep"
+ ],
+ "recoveries": 0,
+ "check": {
+  "task": "t3",
+  "pass": true,
+  "detail": "key=True value=True timestamp=True"
+ },
+ "result": {
+  "duration_api_ms": 11958,
+  "stop_reason": "end_turn",
+  "session_id": "92023c2c-efa8-46c2-9a3b-ec53a8aa927b",
+  "total_cost_usd": 0.14537719999999998,
+  "usage": {
+   "input_tokens": 8,
+   "cache_creation_input_tokens": 29769,
+   "cache_read_input_tokens": 116952,
+   "output_tokens": 1459,
+   "output_tokens_details": {
+    "thinking_tokens": 208
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 29769,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 8,
+    "outputTokens": 1459,
+    "cacheReadInputTokens": 116952,
+    "cacheCreationInputTokens": 29769,
+    "webSearchRequests": 0,
+    "costUSD": 0.14537719999999998,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 208,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 29769,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+   "spawned": 0,
+   "requested": {
+    "background": 0,
+    "foreground": 0,
+    "unset": 0
+   },
+   "started_in_background": 0,
+   "max_depth": 0,
+   "spawned_by_subagents": 0,
+   "completed": 0,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 4,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Root cause: `EXPORT_TIMEOUT` was changed from `30` (int) to `'30s'` (string). The export code parses it with `int()`, which fails on the string.\n\n- **Config key:** `EXPORT_TIMEOUT`\n- **Value:** `'30s'` (was `30`)\n- **Change applied:** `2025-03-14 11:45:02,044`: `[config] reload applied: EXPORT_TIMEOUT='30s' (was 30)`\n- **First failure:** `2025-03-14 11:47:09,512`, job 8841: `ValueError: invalid literal for int() with base 10: '30s'`\n\nLater effects:\n- Jobs 8842, 8843, 8844 and 8845 fail the same way.\n- 11:58:02 downstream sync gives up on export batch 77.\n- 12:20:11 worker-3 is marked unhealthy.\n- 12:50:09 the export queue reaches depth 58 and on-call is alerted.\n\nMismatch: the log dates are 2025-03-14, but today is 2026-11-30. This log is not from \"yesterday\". Check that it is the right file or the right rotation.\n\nJob 8842 also shows `completed` at 10:13:24 (line 1159) and `failed` at 11:50:15. Job IDs may be reused or the log may be mixed, so check this too.\n\nFix: set `EXPORT_TIMEOUT=30` again, or make the parser accept a `30s` suffix.",
+  "ttft_ms": 2666,
+  "type": "result",
+  "duration_ms": 12969,
+  "uuid": "d8c2ea16-fc06-4c4a-9abb-9d6bd079b8d1",
+  "ttft_stream_ms": 1400,
+  "time_to_request_ms": 527,
+  "first_content_frame_ms": 1400,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 8,
+    "outputTokens": 1459,
+    "cacheReadInputTokens": 116952,
+    "cacheCreationInputTokens": 29769,
+    "webSearchRequests": 0,
+    "costUSD": 0.14537719999999998,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 208,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 29769,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "credential_expires_at": "2026-12-27T04:34:57.352Z"
+ }
+}

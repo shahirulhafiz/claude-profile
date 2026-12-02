@@ -1,0 +1,133 @@
+{
+ "id": "B-t7-r1",
+ "arm": "B",
+ "task": "t7",
+ "kind": "feature edit",
+ "rep": 1,
+ "exit": 0,
+ "wall_s": 55.152,
+ "tool_calls": 7,
+ "tool_names": [
+  "Grep",
+  "Read",
+  "Grep",
+  "Bash",
+  "Bash",
+  "Bash",
+  "Bash"
+ ],
+ "recoveries": 0,
+ "check": {
+  "task": "t7",
+  "pass": true,
+  "detail": "ran=45 unexpected_failures=[] hidden ok=True"
+ },
+ "result": {
+  "duration_api_ms": 13497,
+  "stop_reason": "end_turn",
+  "session_id": "394310e9-4059-46e5-bc77-291608e64909",
+  "total_cost_usd": 0.1291667,
+  "usage": {
+   "input_tokens": 14,
+   "cache_creation_input_tokens": 23991,
+   "cache_read_input_tokens": 188547,
+   "output_tokens": 1432,
+   "output_tokens_details": {
+    "thinking_tokens": 77
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 23991,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 14,
+    "outputTokens": 1432,
+    "cacheReadInputTokens": 188547,
+    "cacheCreationInputTokens": 23991,
+    "webSearchRequests": 0,
+    "costUSD": 0.1291667,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 77,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 23991,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+   "spawned": 0,
+   "requested": {
+    "background": 0,
+    "foreground": 0,
+    "unset": 0
+   },
+   "started_in_background": 0,
+   "max_depth": 0,
+   "spawned_by_subagents": 0,
+   "completed": 0,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 8,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "`report --json` now prints the report as a JSON list of objects with the keys `sku`, `qty` and `value`. Without the flag the table output is unchanged.\n\nThe change is in `invkit/cli.py`: a new `--json` option on the `report` subcommand, and `cmd_report` prints `json.dumps(rows)` when it's set. I ran both modes against the default data and both print what they should.\n\nThe test suite has 2 failures, in `test_csvio.py` (`test_quoted_field_with_comma`) and `test_dates.py` (`test_one_week_has_five_business_days`). The same 2 fail with my change stashed, so they were already failing and aren't related to this.\n\nI didn't add a test for `--json` since you didn't ask for one, and I didn't write a `memory/log.md` line because the project has no `memory/` folder.",
+  "ttft_ms": 2983,
+  "type": "result",
+  "duration_ms": 46803,
+  "uuid": "8229b79c-208b-4811-929d-59f1d6e83a64",
+  "ttft_stream_ms": 2528,
+  "time_to_request_ms": 1669,
+  "first_content_frame_ms": 2528,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 14,
+    "outputTokens": 1432,
+    "cacheReadInputTokens": 188547,
+    "cacheCreationInputTokens": 23991,
+    "webSearchRequests": 0,
+    "costUSD": 0.1291667,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 77,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 23991,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "credential_expires_at": "2026-12-27T04:34:57.352Z"
+ }
+}

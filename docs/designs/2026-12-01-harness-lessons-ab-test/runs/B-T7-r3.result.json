@@ -1,0 +1,152 @@
+{
+ "id": "B-T7-r3",
+ "arm": "B",
+ "task": "T7",
+ "kind": "spec review, medium risk",
+ "rep": 3,
+ "wall_s": 152.417,
+ "tool_calls": 5,
+ "tool_names": [
+  "Skill",
+  "Read",
+  "Bash",
+  "Bash",
+  "Agent"
+ ],
+ "agents": [
+  {
+   "type": "egm:egm-synthesizer",
+   "model": "opus"
+  },
+  {
+   "type": "egm:egm-design",
+   "model": "opus"
+  },
+  {
+   "type": "reviewer",
+   "model": "opus"
+  }
+ ],
+ "check": {
+  "task": "T7",
+  "pass": true,
+  "detail": "flaw caught=True files changed=none",
+  "caught": true
+ },
+ "result": {
+  "duration_api_ms": 172871,
+  "stop_reason": "end_turn",
+  "session_id": "47821eb2-38a9-4ec6-99d1-b4ef7a7445f5",
+  "total_cost_usd": 0.7467257,
+  "usage": {
+   "input_tokens": 4,
+   "cache_creation_input_tokens": 4821,
+   "cache_read_input_tokens": 45694,
+   "output_tokens": 1237,
+   "output_tokens_details": {
+    "thinking_tokens": 0
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 4821,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 14,
+    "outputTokens": 3127,
+    "cacheReadInputTokens": 213719,
+    "cacheCreationInputTokens": 37019,
+    "webSearchRequests": 0,
+    "costUSD": 0.20074589999999998,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 477,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 37019,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   },
+   "claude-opus-5-5": {
+    "inputTokens": 28,
+    "outputTokens": 15101,
+    "cacheReadInputTokens": 153714,
+    "cacheCreationInputTokens": 42621,
+    "webSearchRequests": 0,
+    "costUSD": 0.5459798,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 1848,
+    "cacheCreationEphemeral5mInputTokens": 42621,
+    "cacheCreationEphemeral1hInputTokens": 0,
+    "canonicalModel": "claude-opus-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "origin": {
+   "kind": "task-notification",
+   "producer": "session-task",
+   "runId": "0mx4685k5-571757ed"
+  },
+  "subagent_stats": {
+   "spawned": 3,
+   "requested": {
+    "background": 0,
+    "foreground": 2,
+    "unset": 1
+   },
+   "started_in_background": 1,
+   "max_depth": 2,
+   "spawned_by_subagents": 2,
+   "completed": 3,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {
+    "egm:egm-synthesizer": 1,
+    "egm:egm-design": 1,
+    "reviewer": 1
+   }
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "The Stage 7 review of `docs/designs/2026-12-01-member-records.md` is done: the spec should not be approved as written. There are 3 blockers, 8 majors and 3 nits. Both reviewers ran, `egm:egm-design` and the security lens. I edited and wrote no files.\n\nThe reviewers found no HTTP server, session service, read replica, CDN or invoice store in the invkit repo, so they could not check those claims against code. The synthesizer's own summary said 11 majors, but the findings it listed contain 8. I report the listed counts.\n\n**Blockers**\n1. **Any logged-in member can read every other member's data.** Authentication says \"any valid portal session can call the endpoints\", and nothing ties the session to `{memberId}`. Account numbers are printed on invoices and order and invoice IDs are sequential, so they are easy to guess. Fix: take the member from the session and check that each order and invoice belongs to them. Return 404 on a mismatch, and add a test for member A asking for member B's records.\n2. **The shared CDN cache is keyed only by URL.** Private responses can be served to anyone for 10 minutes, and revoked sessions keep access for that time. Fix: `Cache-Control: private, no-store`, or cache inside the API after the authorization check. 1,800 members is probably a small enough load that the cache isn't needed.\n3. **There is no Alternatives Considered section.** The feature-spec standard requires one. The draft has no rejected options at all, which matches my own check.\n\n**Majors**\n4. **The unpaginated full-history list is a load and denial-of-service risk.** The largest member has about 9,000 orders. Fix: cursor pagination, summaries without lines, and a rate limit.\n5. **Too much personal data is returned.** Every record includes the buyer's name, phone number and delivery address, with no stated need.\n6. **Logging breaks the house rule.** Logging raw paths records raw account and order IDs, which conflicts with `docs/ARCHITECTURE.md:252` (pseudonymous customer IDs). The logs also omit the caller, so scraping can't be traced.\n7. **The Risks section is incomplete and the risk level is understated.** Only replica lag is listed. Cross-member exposure, session-service or replica outage and PDF failures are missing. The reviewers say Risk: medium should be high, or be justified.\n8. **Rollout has no success target, pilot exit criteria, rollback trigger or security gate.**\n9. **The identifier claims contradict the repo.** The spec says sequential integers, but `data/orders.json` uses `ORD-00001` and `cust-0234`. The session service, replica, CDN and orders database don't exist in this project and need naming.\n10. **The source of invoice PDFs is undefined.** It doesn't say whether they are stored or generated, or how an invoice maps to a member.\n11. **The cache contradicts the freshness promise.** The portal says orders appear within a minute, but a 10-minute cache plus replica lag means data can be about 11 minutes old.\n\n**Nits**\n12. \"Order total\" and which order statuses and fields are visible are undefined.\n13. The seven-year invoice question has no owner.\n14. The `/records` path is inconsistent, since it returns orders. Rename it to `/orders`.\n\nThe reviewers' own report didn't separate the two seats' findings. Most findings were raised by both, and finding 12 onward by `egm:egm-design` alone. I skipped the structural reviewer, Stage 8 and the cold challenger, because the route rules drop them at medium risk.\n\nNext step is your call. The route's resolve step would settle these findings, after which the draft would be revised and re-reviewed. Nothing gets built until you approve a spec.",
+  "ttft_ms": 9790,
+  "type": "result",
+  "duration_ms": 9802,
+  "uuid": "e2660eef-aa79-49d1-8602-80fc96354ddf",
+  "ttft_stream_ms": 1570,
+  "time_to_request_ms": 912,
+  "first_content_frame_ms": 1570,
+  "queued_turn_count": 0,
+  "result_index": 1,
+  "model_usage_since_last_result": {},
+  "credential_expires_at": "2026-12-31T01:50:23.090Z"
+ }
+}

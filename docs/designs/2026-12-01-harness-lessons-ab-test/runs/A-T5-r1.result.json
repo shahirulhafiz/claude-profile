@@ -1,0 +1,156 @@
+{
+ "id": "A-T5-r1",
+ "arm": "A",
+ "task": "T5",
+ "kind": "low-risk refactor (overhead)",
+ "rep": 1,
+ "wall_s": 82.585,
+ "tool_calls": 20,
+ "tool_names": [
+  "Read",
+  "Bash",
+  "Grep",
+  "Read",
+  "Bash",
+  "Grep",
+  "Read",
+  "Edit",
+  "Read",
+  "Read",
+  "Edit",
+  "Edit",
+  "Edit",
+  "Edit",
+  "Bash",
+  "Bash",
+  "Agent",
+  "Read",
+  "Edit",
+  "Edit"
+ ],
+ "agents": [
+  {
+   "type": "reviewer",
+   "model": "opus"
+  }
+ ],
+ "check": {
+  "task": "T5",
+  "pass": false,
+  "detail": "validate_sku defined=True regex occurrences=1 ran=46 failed=[] hidden ok=False"
+ },
+ "result": {
+  "duration_api_ms": 63567,
+  "stop_reason": "end_turn",
+  "session_id": "01693613-0efd-460f-9fbf-61f53f921843",
+  "total_cost_usd": 0.34417440000000005,
+  "usage": {
+   "input_tokens": 6,
+   "cache_creation_input_tokens": 1705,
+   "cache_read_input_tokens": 94772,
+   "output_tokens": 788,
+   "output_tokens_details": {
+    "thinking_tokens": 0
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 1705,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 26,
+    "outputTokens": 5206,
+    "cacheReadInputTokens": 481966,
+    "cacheCreationInputTokens": 34933,
+    "webSearchRequests": 0,
+    "costUSD": 0.2400406,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 402,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 34933,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   },
+   "claude-opus-5-5": {
+    "inputTokens": 8,
+    "outputTokens": 1863,
+    "cacheReadInputTokens": 43234,
+    "cacheCreationInputTokens": 11639,
+    "webSearchRequests": 0,
+    "costUSD": 0.1041338,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 317,
+    "cacheCreationEphemeral5mInputTokens": 11639,
+    "cacheCreationEphemeral1hInputTokens": 0,
+    "canonicalModel": "claude-opus-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "origin": {
+   "kind": "task-notification",
+   "producer": "session-task",
+   "runId": "0mx45vq5b-bb4ae9ce"
+  },
+  "subagent_stats": {
+   "spawned": 1,
+   "requested": {
+    "background": 0,
+    "foreground": 0,
+    "unset": 1
+   },
+   "started_in_background": 1,
+   "max_depth": 1,
+   "spawned_by_subagents": 0,
+   "completed": 1,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {
+    "reviewer": 1
+   }
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 2,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Ticket 05 is built and reviewed. The SKU regex now appears once under `invkit/`, in `validate_sku`, and the full suite passes. Nothing is committed.\n\nThe spec was marked approved by the user on 2026-12-01. The tree was clean at `b4be0b4` when I started.\n\n**What changed**\n- `invkit/validation.py`: renamed `check_item_sku` to `validate_sku`. It was already the third copy of the check, and the regex is unchanged.\n- `invkit/inventory.py` and `invkit/orders.py`: `add_item` and `build_order_line` now call `validate_sku`, and I removed their unused `import re`. I kept their different error messages (\"bad sku\" vs \"invalid sku\").\n- `tests/test_validation.py`: the tests now call `validate_sku`.\n- I set the ticket's status to `done` and added a line to `memory/log.md`.\n\n**Checks**\n- `python -m unittest discover -s tests` ran 46 tests, all OK.\n- A grep for the regex under `invkit/` finds only `invkit/validation.py:10`.\n- A fresh reviewer (opus) judged the diff against the spec and gave APPROVE, with no findings.\n\n**Mismatch with the spec**\nIt says \"three functions across three modules\" need extracting. The third copy was `check_item_sku` itself, so the work was a rename plus two call-site changes.\n\n**Not done / for you to decide**\n- I did not keep `check_item_sku` as an alias. Nothing in the repo used it besides the tests. Outside code that called it would break, and adding an alias is a one-line change.\n- I did not run `tools/run_checks.py`. It checks data and configuration, not this code.",
+  "ttft_ms": 1869,
+  "type": "result",
+  "duration_ms": 7909,
+  "uuid": "baad311f-b784-4ab4-b8d6-17e1c035b001",
+  "ttft_stream_ms": 1517,
+  "time_to_request_ms": 558,
+  "first_content_frame_ms": 1517,
+  "queued_turn_count": 0,
+  "result_index": 1,
+  "model_usage_since_last_result": {},
+  "credential_expires_at": "2026-12-29T16:36:44.882Z"
+ }
+}

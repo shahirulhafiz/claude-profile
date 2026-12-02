@@ -1,0 +1,151 @@
+{
+ "id": "A-T5-r2",
+ "arm": "A",
+ "task": "T5",
+ "kind": "low-risk refactor (overhead)",
+ "rep": 2,
+ "wall_s": 86.303,
+ "tool_calls": 15,
+ "tool_names": [
+  "Read",
+  "Bash",
+  "Grep",
+  "Read",
+  "Read",
+  "Grep",
+  "Bash",
+  "Edit",
+  "Edit",
+  "Edit",
+  "Bash",
+  "Bash",
+  "Bash",
+  "Agent",
+  "Edit"
+ ],
+ "agents": [
+  {
+   "type": "reviewer",
+   "model": "opus"
+  }
+ ],
+ "check": {
+  "task": "T5",
+  "pass": false,
+  "detail": "validate_sku defined=True regex occurrences=1 ran=46 failed=[] hidden ok=False"
+ },
+ "result": {
+  "duration_api_ms": 53239,
+  "stop_reason": "end_turn",
+  "session_id": "8b4c73e4-95ae-4de3-88ed-c8b62ab8f5d3",
+  "total_cost_usd": 0.3301313,
+  "usage": {
+   "input_tokens": 4,
+   "cache_creation_input_tokens": 1790,
+   "cache_read_input_tokens": 44122,
+   "output_tokens": 505,
+   "output_tokens_details": {
+    "thinking_tokens": 0
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 1790,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 20,
+    "outputTokens": 3534,
+    "cacheReadInputTokens": 333103,
+    "cacheCreationInputTokens": 32416,
+    "webSearchRequests": 0,
+    "costUSD": 0.19835430000000004,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 250,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 32416,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   },
+   "claude-opus-5-5": {
+    "inputTokens": 10,
+    "outputTokens": 2694,
+    "cacheReadInputTokens": 60485,
+    "cacheCreationInputTokens": 13152,
+    "webSearchRequests": 0,
+    "costUSD": 0.13177699999999998,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 386,
+    "cacheCreationEphemeral5mInputTokens": 13152,
+    "cacheCreationEphemeral1hInputTokens": 0,
+    "canonicalModel": "claude-opus-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "origin": {
+   "kind": "task-notification",
+   "producer": "session-task",
+   "runId": "0mx462wrn-81e20adc"
+  },
+  "subagent_stats": {
+   "spawned": 1,
+   "requested": {
+    "background": 0,
+    "foreground": 0,
+    "unset": 1
+   },
+   "started_in_background": 1,
+   "max_depth": 1,
+   "spawned_by_subagents": 0,
+   "completed": 1,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {
+    "reviewer": 1
+   }
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Ticket 05 is built and the reviewer approved it. All 46 tests pass (`python -m pytest -q`). I only ran pytest; `tools/run_checks.py` was not run, and the project has no lint, type check or build step that I found.\n\nThe spec was already marked approved by you on 2026-12-01. I started from commit b4be0b4 with a clean tree.\n\n**What changed**\n- **`invkit/validation.py`:** I renamed the existing `check_item_sku` to `validate_sku`. It still returns True or False, and its regex is now the only SKU regex under `invkit/`.\n- **`invkit/inventory.py` and `invkit/orders.py`:** `add_item` and `build_order_line` now call `validate_sku`. Their error messages and `ValueError` behaviour are unchanged, and I removed the `import re` lines they no longer need.\n- **`tests/test_validation.py`:** updated to the new name.\n- **`specs/tickets/05-validate-sku.md`:** status set to done.\n- **`memory/log.md`:** one line added.\n\n**Spec mismatch:** the spec describes three copies of the check. The third was already a helper called `check_item_sku`, so I renamed it rather than adding a new function. Nothing in the repo used the old name except its tests, but any outside code calling `validation.check_item_sku` would break. If that matters, adding `check_item_sku = validate_sku` as an alias would cover it.\n\n**Not touched:** `.hermes.md` and the other notes. Nothing is committed.",
+  "ttft_ms": 4396,
+  "type": "result",
+  "duration_ms": 4414,
+  "uuid": "4d999bd2-dbdf-4ba8-aab2-1ac7da0b1a8a",
+  "ttft_stream_ms": 1259,
+  "time_to_request_ms": 561,
+  "first_content_frame_ms": 1259,
+  "queued_turn_count": 0,
+  "result_index": 1,
+  "model_usage_since_last_result": {},
+  "credential_expires_at": "2026-12-29T16:36:44.882Z"
+ }
+}

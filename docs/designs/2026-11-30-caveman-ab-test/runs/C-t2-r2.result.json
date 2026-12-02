@@ -1,0 +1,135 @@
+{
+ "id": "C-t2-r2",
+ "arm": "C",
+ "task": "t2",
+ "kind": "failing test fix",
+ "rep": 2,
+ "exit": 0,
+ "wall_s": 41.597,
+ "tool_calls": 9,
+ "tool_names": [
+  "Bash",
+  "Bash",
+  "Read",
+  "Bash",
+  "Edit",
+  "Bash",
+  "Bash",
+  "Edit",
+  "Bash"
+ ],
+ "recoveries": 0,
+ "check": {
+  "task": "t2",
+  "pass": true,
+  "detail": "ran=45 unexpected_failures=[] tests_unmodified=True"
+ },
+ "result": {
+  "duration_api_ms": 16470,
+  "stop_reason": "end_turn",
+  "session_id": "eb486aab-7d2d-42c1-beb7-7aca953d573d",
+  "total_cost_usd": 0.1455746,
+  "usage": {
+   "input_tokens": 14,
+   "cache_creation_input_tokens": 26546,
+   "cache_read_input_tokens": 223926,
+   "output_tokens": 1697,
+   "output_tokens_details": {
+    "thinking_tokens": 44
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 26546,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 14,
+    "outputTokens": 1697,
+    "cacheReadInputTokens": 223926,
+    "cacheCreationInputTokens": 26546,
+    "webSearchRequests": 0,
+    "costUSD": 0.1455746,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 44,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 26546,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+   "spawned": 0,
+   "requested": {
+    "background": 0,
+    "foreground": 0,
+    "unset": 0
+   },
+   "started_in_background": 0,
+   "max_depth": 0,
+   "spawned_by_subagents": 0,
+   "completed": 0,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 10,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Two bugs fixed in source. All 45 tests pass. I changed no tests.\n\n- `invkit/csvio.py`: `parse_line` split on every comma, so a quoted field like `\"Widget, large\"` broke into two fields. It now reads quotes properly, and `\"\"` inside a quoted field becomes a literal `\"`, matching what `write_row` writes.\n- `invkit/dates.py`: `business_days_between` looped with `<=`, so it counted `end`. Its docstring says the range is half-open, `[start, end)`. I changed the loop to `<`.\n\nThe first run stopped at the csv failure (`-x`), so I only found the dates failure on the second run.\n\nI skipped the `memory/log.md` entry because this project has no `memory/` folder.",
+  "ttft_ms": 3465,
+  "type": "result",
+  "duration_ms": 38128,
+  "uuid": "4dfa5c25-7572-497b-a772-483975a6c21f",
+  "ttft_stream_ms": 2734,
+  "time_to_request_ms": 1658,
+  "first_content_frame_ms": 2735,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 14,
+    "outputTokens": 1697,
+    "cacheReadInputTokens": 223926,
+    "cacheCreationInputTokens": 26546,
+    "webSearchRequests": 0,
+    "costUSD": 0.1455746,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 44,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 26546,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "credential_expires_at": "2026-12-27T04:34:57.352Z"
+ }
+}

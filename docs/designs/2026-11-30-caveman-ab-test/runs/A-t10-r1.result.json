@@ -1,0 +1,130 @@
+{
+ "id": "A-t10-r1",
+ "arm": "A",
+ "task": "t10",
+ "kind": "lookup in a big file",
+ "rep": 1,
+ "exit": 0,
+ "wall_s": 13.113,
+ "tool_calls": 4,
+ "tool_names": [
+  "Grep",
+  "Grep",
+  "Glob",
+  "Read"
+ ],
+ "recoveries": 0,
+ "check": {
+  "task": "t10",
+  "pass": true,
+  "detail": "rate 21.5=True config.py=True"
+ },
+ "result": {
+  "duration_api_ms": 10094,
+  "stop_reason": "end_turn",
+  "session_id": "8457ef5d-a1be-4d66-896d-f425945b8ec7",
+  "total_cost_usd": 0.1376164,
+  "usage": {
+   "input_tokens": 8,
+   "cache_creation_input_tokens": 29776,
+   "cache_read_input_tokens": 113464,
+   "output_tokens": 715,
+   "output_tokens_details": {
+    "thinking_tokens": 38
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 29776,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 8,
+    "outputTokens": 715,
+    "cacheReadInputTokens": 113464,
+    "cacheCreationInputTokens": 29776,
+    "webSearchRequests": 0,
+    "costUSD": 0.1376164,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 38,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 29776,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+   "spawned": 0,
+   "requested": {
+    "background": 0,
+    "foreground": 0,
+    "unset": 0
+   },
+   "started_in_background": 0,
+   "max_depth": 0,
+   "spawned_by_subagents": 0,
+   "completed": 0,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 5,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "The tax rate for `EU-WEST-2` is **21.5%**.\n\nIt's defined in the `REGION_TAX_RATES` dict at `invkit/config.py:47` (`\"EU-WEST-2\": 21.5`). The values are percentages. `get_tax_rate(region)` at `invkit/config.py:68` reads from that dict. `pricing.apply_tax` (`invkit/pricing.py:63`) uses it, and `validation.py` uses the dict's keys to check region codes.\n\n`data/orders.json` contains many orders with `\"region\": \"EU-WEST-2\"`, but those only reference the region code. The rate isn't stored there.",
+  "ttft_ms": 2606,
+  "type": "result",
+  "duration_ms": 11361,
+  "uuid": "976a04a5-3040-4489-aa6c-01b851b6101e",
+  "ttft_stream_ms": 1628,
+  "time_to_request_ms": 498,
+  "first_content_frame_ms": 1628,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 8,
+    "outputTokens": 715,
+    "cacheReadInputTokens": 113464,
+    "cacheCreationInputTokens": 29776,
+    "webSearchRequests": 0,
+    "costUSD": 0.1376164,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 38,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 29776,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "credential_expires_at": "2026-12-27T04:34:57.352Z"
+ }
+}

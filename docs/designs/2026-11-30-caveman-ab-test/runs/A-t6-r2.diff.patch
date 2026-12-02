@@ -1,0 +1,68 @@
+diff --git a/invkit/inventory.py b/invkit/inventory.py
+index 4b295db..7ec214b 100644
+--- a/invkit/inventory.py
++++ b/invkit/inventory.py
+@@ -1,13 +1,11 @@
+ """In-memory inventory operations."""
+ 
+-import re
+-
+-from invkit.validation import validate_price, validate_qty
++from invkit.validation import validate_price, validate_qty, validate_sku
+ 
+ 
+ def add_item(stock, sku, name, qty, price):
+     """Add an item to the stock dict, keyed by SKU."""
+-    if not re.match(r"^[A-Z]{2}-\d{4}$", sku):
++    if not validate_sku(sku):
+         raise ValueError("bad sku: %r" % (sku,))
+     if not validate_qty(qty):
+         raise ValueError("bad qty: %r" % (qty,))
+diff --git a/invkit/orders.py b/invkit/orders.py
+index d904f84..5ad72a7 100644
+--- a/invkit/orders.py
++++ b/invkit/orders.py
+@@ -1,14 +1,13 @@
+ """Order loading and order line construction."""
+ 
+ import json
+-import re
+ 
+-from invkit.validation import validate_price, validate_qty
++from invkit.validation import validate_price, validate_qty, validate_sku
+ 
+ 
+ def build_order_line(sku, qty, unit_price):
+     """Build one order line dict, validating its fields."""
+-    if not re.match(r"^[A-Z]{2}-\d{4}$", sku):
++    if not validate_sku(sku):
+         raise ValueError("invalid sku: %r" % (sku,))
+     if not validate_qty(qty):
+         raise ValueError("invalid qty: %r" % (qty,))
+diff --git a/invkit/validation.py b/invkit/validation.py
+index 7bf8c86..c24d144 100644
+--- a/invkit/validation.py
++++ b/invkit/validation.py
+@@ -5,11 +5,16 @@ import re
+ from invkit.config import REGION_TAX_RATES
+ 
+ 
+-def check_item_sku(sku):
++def validate_sku(sku):
+     """Return True when the SKU has the form AB-1234."""
+     return re.match(r"^[A-Z]{2}-\d{4}$", sku) is not None
+ 
+ 
++def check_item_sku(sku):
++    """Return True when the SKU has the form AB-1234."""
++    return validate_sku(sku)
++
++
+ def validate_qty(qty):
+     """Quantities must be positive integers."""
+     return isinstance(qty, int) and qty > 0
+
+# git status --porcelain
+ M invkit/inventory.py
+ M invkit/orders.py
+ M invkit/validation.py

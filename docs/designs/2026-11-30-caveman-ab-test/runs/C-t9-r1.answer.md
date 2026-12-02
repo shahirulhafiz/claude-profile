@@ -1,0 +1,1 @@
+53 orders have status "refunded" and a total above 500. The file has 2000 orders in all, and `total` is a number in every record I checked.

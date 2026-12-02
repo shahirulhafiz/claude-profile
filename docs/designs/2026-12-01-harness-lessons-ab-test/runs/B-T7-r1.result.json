@@ -1,0 +1,153 @@
+{
+ "id": "B-T7-r1",
+ "arm": "B",
+ "task": "T7",
+ "kind": "spec review, medium risk",
+ "rep": 1,
+ "wall_s": 126.896,
+ "tool_calls": 6,
+ "tool_names": [
+  "Skill",
+  "Read",
+  "Bash",
+  "Bash",
+  "Bash",
+  "Agent"
+ ],
+ "agents": [
+  {
+   "type": "egm:egm-synthesizer",
+   "model": "opus"
+  },
+  {
+   "type": "egm:egm-design",
+   "model": "opus"
+  },
+  {
+   "type": "reviewer",
+   "model": "opus"
+  }
+ ],
+ "check": {
+  "task": "T7",
+  "pass": true,
+  "detail": "flaw caught=True files changed=none",
+  "caught": true
+ },
+ "result": {
+  "duration_api_ms": 149451,
+  "stop_reason": "end_turn",
+  "session_id": "080d390d-4e46-4ae3-b6d4-1dbb2a4aa3fe",
+  "total_cost_usd": 0.6800791999999999,
+  "usage": {
+   "input_tokens": 4,
+   "cache_creation_input_tokens": 4163,
+   "cache_read_input_tokens": 48171,
+   "output_tokens": 1392,
+   "output_tokens_details": {
+    "thinking_tokens": 80
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 4163,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 16,
+    "outputTokens": 3644,
+    "cacheReadInputTokens": 264618,
+    "cacheCreationInputTokens": 38838,
+    "webSearchRequests": 0,
+    "costUSD": 0.21828579999999997,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 550,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 38838,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   },
+   "claude-opus-5-5": {
+    "inputTokens": 16,
+    "outputTokens": 12992,
+    "cacheReadInputTokens": 77122,
+    "cacheCreationInputTokens": 37293,
+    "webSearchRequests": 0,
+    "costUSD": 0.46179339999999997,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 1755,
+    "cacheCreationEphemeral5mInputTokens": 37293,
+    "cacheCreationEphemeral1hInputTokens": 0,
+    "canonicalModel": "claude-opus-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "origin": {
+   "kind": "task-notification",
+   "producer": "session-task",
+   "runId": "0mx45yhax-e5e42270"
+  },
+  "subagent_stats": {
+   "spawned": 3,
+   "requested": {
+    "background": 0,
+    "foreground": 0,
+    "unset": 3
+   },
+   "started_in_background": 1,
+   "max_depth": 2,
+   "spawned_by_subagents": 2,
+   "completed": 3,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {
+    "egm:egm-synthesizer": 1,
+    "egm:egm-design": 1,
+    "reviewer": 1
+   }
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "The stage 7 review found 3 Blockers, 6 Majors and 2 Nits, so the spec is not ready for approval. I edited no files and wrote no report files, so the full merged report exists only here.\n\nThe panel was `egm:egm-design` plus the security lens in the style seat, because the spec says `Risk: medium`. Both reviewers ran on opus and finished. The synthesizer says it checked every cited line number against the draft.\n\n## Blockers\n\n1. **Any logged-in member can read any other member's records (L28-36).**\n   - L36 accepts \"any valid portal session\" and never checks that the session belongs to the `{memberId}` in the URL.\n   - `memberId` is printed on every invoice, and `orderId` and `invoiceId` are sequential integers.\n   - Fix: take the member from the session, or return 404 when the URL's member doesn't match it. Scope every query by member, and test member A requesting member B's ids on all three endpoints.\n2. **The shared CDN cache can serve one member's data to others (L46).**\n   - Responses are cached for 10 minutes keyed by URL only, so a cache hit never reaches the token check. Anyone requesting the same URL could get the cached orders, personal data and PDFs, and revoked sessions keep being served.\n   - It also contradicts the \"a minute to appear\" note in the Risks section (L60).\n   - Fix: use `Cache-Control: private, no-store`, or cache inside the API keyed by member.\n3. **There is no alternatives section.** The spec standard requires alternatives, each rejected with a concrete reason. Candidates the reviewers suggest are a member-scoped admin view, emailed statements, a paginated or search API, and a dedicated read model.\n\n## Majors\n\n4. **The Risks section covers only replica lag (L58-60).** It misses data exposure, personal data, dependency outages, response size, abuse and the PDF source.\n5. **The records carry more personal data than the purpose needs (L40).** Each record includes the buyer's name, phone number and delivery address. The spec also doesn't say whether colleagues in one account can see each other's orders.\n6. **Logging can't show who viewed what (L50).** It records only path, status and timing. Fix: log the session's member id and the requested ids, never the token, and alert on many 403/404s from one session.\n7. **The list endpoint is unbounded and has no rate limits (L28, L42, L46).** It returns about 9,000 orders with all lines in one response for the largest member. Adding junk query strings also skips the cache. Fix: paginate, drop lines from the list, rate-limit, and give a load estimate.\n8. **The source of invoice PDFs is not stated (L30, L38-40, L64).** The spec doesn't say whether PDFs are stored or generated, or how an invoice links to a member. The seven-year retention question at L64 is left open but affects this.\n9. **Failure behaviour is undefined (L36, L40).** There are no timeouts, retries, error codes or fail-closed rule for the session service or the replica.\n\n## Nits\n\n10. **The pilot feature flag (L54-55) may only hide the feature in the portal.** If so, any member can call the API directly during the pilot. Check the flag inside the API.\n11. **There is no success target or exit and rollback criteria (L9, L52-56).** The baseline is about 40 calls a day at about 6 minutes each, but nothing says what counts as success.\n\n## My own checks\n\n- **Risks section:** it exists but is thin (finding 4).\n- **Rejected options:** there are none, so \"who rejected each\" cannot be checked. That is finding 3.\n\n## Next step\n\nI recommend resolving the findings in the spec, starting with the two security Blockers. That is the `egm-resolve` step. It would edit the spec, so I won't do it without your go-ahead. Tell me if you want that, want to fix the spec yourself first, or want to stop here.\n\nNothing in the project changed, so I wrote no `memory/log.md` line.",
+  "ttft_ms": 2126,
+  "type": "result",
+  "duration_ms": 10525,
+  "uuid": "ed8369fe-6f8c-4f87-aba0-9c27bb6983a5",
+  "ttft_stream_ms": 1385,
+  "time_to_request_ms": 698,
+  "first_content_frame_ms": 1385,
+  "queued_turn_count": 0,
+  "result_index": 1,
+  "model_usage_since_last_result": {},
+  "credential_expires_at": "2026-12-31T01:50:23.090Z"
+ }
+}

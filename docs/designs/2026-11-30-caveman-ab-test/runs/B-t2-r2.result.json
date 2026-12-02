@@ -1,0 +1,134 @@
+{
+ "id": "B-t2-r2",
+ "arm": "B",
+ "task": "t2",
+ "kind": "failing test fix",
+ "rep": 2,
+ "exit": 0,
+ "wall_s": 68.374,
+ "tool_calls": 8,
+ "tool_names": [
+  "Bash",
+  "Bash",
+  "Read",
+  "Read",
+  "Bash",
+  "Edit",
+  "Edit",
+  "Bash"
+ ],
+ "recoveries": 0,
+ "check": {
+  "task": "t2",
+  "pass": true,
+  "detail": "ran=45 unexpected_failures=[] tests_unmodified=True"
+ },
+ "result": {
+  "duration_api_ms": 19722,
+  "stop_reason": "end_turn",
+  "session_id": "002817ab-dd5a-4f67-960d-cc85ab74b881",
+  "total_cost_usd": 0.129657,
+  "usage": {
+   "input_tokens": 12,
+   "cache_creation_input_tokens": 23526,
+   "cache_read_input_tokens": 154490,
+   "output_tokens": 2008,
+   "output_tokens_details": {
+    "thinking_tokens": 139
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 23526,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 12,
+    "outputTokens": 2008,
+    "cacheReadInputTokens": 154490,
+    "cacheCreationInputTokens": 23526,
+    "webSearchRequests": 0,
+    "costUSD": 0.129657,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 139,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 23526,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+   "spawned": 0,
+   "requested": {
+    "background": 0,
+    "foreground": 0,
+    "unset": 0
+   },
+   "started_in_background": 0,
+   "max_depth": 0,
+   "spawned_by_subagents": 0,
+   "completed": 0,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 9,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "I fixed two bugs in the source, and all 45 tests now pass. I didn't touch the tests.\n\n1. **`invkit/dates.py`, `business_days_between`:** the loop used `current <= end`, but the docstring says the range is half-open, `[start, end)`. It counted the end date, so Jan 1 to Jan 8 gave 6 instead of 5. I changed it to `current < end`.\n2. **`invkit/csvio.py`, `parse_line`:** it split on every comma before looking at quotes, so `\"Widget, large\"` came out as two fields. I replaced it with a small quote-aware parser. It keeps commas inside quotes and turns `\"\"` into a literal quote. That matches what `format_field` writes, so `write_row` output now round-trips. Unquoted fields are still whitespace-stripped, as before.\n\nI didn't add the `memory/log.md` line, because this project has no `memory/` folder.\n\nThe Read tool showed `...` in place of the function bodies in both files. I read them with `cat` instead, and the edits are against the real contents.",
+  "ttft_ms": 4669,
+  "type": "result",
+  "duration_ms": 60360,
+  "uuid": "8e760e7a-839e-4506-850f-e9693422fcab",
+  "ttft_stream_ms": 3851,
+  "time_to_request_ms": 1885,
+  "first_content_frame_ms": 3851,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 12,
+    "outputTokens": 2008,
+    "cacheReadInputTokens": 154490,
+    "cacheCreationInputTokens": 23526,
+    "webSearchRequests": 0,
+    "costUSD": 0.129657,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 139,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 23526,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "credential_expires_at": "2026-12-27T04:34:57.352Z"
+ }
+}

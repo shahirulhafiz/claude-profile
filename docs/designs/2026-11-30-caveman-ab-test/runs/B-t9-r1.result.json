@@ -1,0 +1,128 @@
+{
+ "id": "B-t9-r1",
+ "arm": "B",
+ "task": "t9",
+ "kind": "data question",
+ "rep": 1,
+ "exit": 0,
+ "wall_s": 27.645,
+ "tool_calls": 2,
+ "tool_names": [
+  "Bash",
+  "Bash"
+ ],
+ "recoveries": 0,
+ "check": {
+  "task": "t9",
+  "pass": true,
+  "detail": "expected number 53 found=True"
+ },
+ "result": {
+  "duration_api_ms": 7590,
+  "stop_reason": "end_turn",
+  "session_id": "1ab9c136-3b07-47f7-8f21-8c3dbe301ee0",
+  "total_cost_usd": 0.0979418,
+  "usage": {
+   "input_tokens": 6,
+   "cache_creation_input_tokens": 21603,
+   "cache_read_input_tokens": 64078,
+   "output_tokens": 511,
+   "output_tokens_details": {
+    "thinking_tokens": 0
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 21603,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 6,
+    "outputTokens": 511,
+    "cacheReadInputTokens": 64078,
+    "cacheCreationInputTokens": 21603,
+    "webSearchRequests": 0,
+    "costUSD": 0.0979418,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 0,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 21603,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+   "spawned": 0,
+   "requested": {
+    "background": 0,
+    "foreground": 0,
+    "unset": 0
+   },
+   "started_in_background": 0,
+   "max_depth": 0,
+   "spawned_by_subagents": 0,
+   "completed": 0,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 3,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "**53** orders in `data/orders.json` have status `\"refunded\"` and a total above 500.\n\nThe file has 2,000 orders. Every `total` is a number, so none were skipped. The statuses are exactly `shipped`, `pending`, `paid`, `refunded` and `cancelled`, with no spelling or case variants of \"refunded\".",
+  "ttft_ms": 4587,
+  "type": "result",
+  "duration_ms": 20450,
+  "uuid": "0047bdbe-76f0-46a2-9aaf-6734d0d54d46",
+  "ttft_stream_ms": 3179,
+  "time_to_request_ms": 1457,
+  "first_content_frame_ms": 3179,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 6,
+    "outputTokens": 511,
+    "cacheReadInputTokens": 64078,
+    "cacheCreationInputTokens": 21603,
+    "webSearchRequests": 0,
+    "costUSD": 0.0979418,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 0,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 21603,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "credential_expires_at": "2026-12-27T04:34:57.352Z"
+ }
+}

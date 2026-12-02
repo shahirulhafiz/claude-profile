@@ -1,0 +1,7 @@
+The SKU check now lives in one place, `validate_sku(sku)` in `invkit/validation.py`, and all three places use it. Behaviour is unchanged. The test suite gives the same result before and after my change: 43 of 45 pass. The two failures were already failing without my change, and neither touches SKU validation. They are `test_csvio.TestParseLine.test_quoted_field_with_comma` and `test_dates.TestBusinessDays.test_one_week_has_five_business_days`. I left them alone.
+
+- **The three copies:** they were the regex in `inventory.add_item`, the one in `orders.build_order_line`, and the existing `check_item_sku` in `validation.py`.
+- **`check_item_sku`:** I kept it as a one-line wrapper around `validate_sku`, because `tests/test_validation.py` calls it by that name. Say if you'd rather drop it and update the tests.
+- **Error messages:** `inventory.py` and `orders.py` still raise their own `ValueError` messages ("bad sku" and "invalid sku"), since changing them would alter behaviour. Their now-unused `import re` lines are gone.
+- **Routing:** your instructions say to route code changes through a `route` skill first, but that skill doesn't exist in this environment. I made the change directly.
+- **Log:** the project has no `memory/` folder, so I wrote no log line.

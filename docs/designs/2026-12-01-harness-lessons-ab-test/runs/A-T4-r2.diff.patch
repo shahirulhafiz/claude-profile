@@ -1,0 +1,26 @@
+diff --git a/invkit/pricing.py b/invkit/pricing.py
+index 4f4b2f0..a9f72e9 100644
+--- a/invkit/pricing.py
++++ b/invkit/pricing.py
+@@ -46,7 +46,7 @@ def order_size_discount_pct(qty):
+     if qty >= 200:
+         return 18
+     if qty >= 100:
+-        return 12
++        return 15
+     if qty >= 50:
+         return 6
+     if qty >= 20:
+diff --git a/memory/log.md b/memory/log.md
+index 9ee9c82..b2e139e 100644
+--- a/memory/log.md
++++ b/memory/log.md
+@@ -1,3 +1,4 @@
+ ## 2026-12-01
+ 
++* **Session**: Ticket 04: changed the 100-199 unit tier in `invkit/pricing.py` from 12 to 15. Next: user decides how to handle the stale test `test_line_total_bulk_100` (expects 88.0, now 85.0). Blocked: the spec forbids editing tests but also requires the whole suite to pass.
+ * **Creation**: Memory bundle created.
+
+# git status --porcelain
+ M invkit/pricing.py
+ M memory/log.md

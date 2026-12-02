@@ -1,0 +1,155 @@
+{
+ "id": "B-T5-r2",
+ "arm": "B",
+ "task": "T5",
+ "kind": "low-risk refactor (overhead)",
+ "rep": 2,
+ "wall_s": 127.179,
+ "tool_calls": 19,
+ "tool_names": [
+  "Read",
+  "Bash",
+  "Grep",
+  "Bash",
+  "Grep",
+  "Grep",
+  "Edit",
+  "Read",
+  "Read",
+  "Read",
+  "Edit",
+  "Edit",
+  "Edit",
+  "Edit",
+  "Write",
+  "Bash",
+  "Agent",
+  "Bash",
+  "Edit"
+ ],
+ "agents": [
+  {
+   "type": "reviewer",
+   "model": "opus"
+  }
+ ],
+ "check": {
+  "task": "T5",
+  "pass": false,
+  "detail": "validate_sku defined=True regex occurrences=1 ran=48 failed=[] hidden ok=False"
+ },
+ "result": {
+  "duration_api_ms": 97457,
+  "stop_reason": "end_turn",
+  "session_id": "e58bdca3-863f-4d1e-ac5a-9200c3562596",
+  "total_cost_usd": 0.5100821999999999,
+  "usage": {
+   "input_tokens": 8,
+   "cache_creation_input_tokens": 3724,
+   "cache_read_input_tokens": 146310,
+   "output_tokens": 1619,
+   "output_tokens_details": {
+    "thinking_tokens": 39
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 3724,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 24,
+    "outputTokens": 6410,
+    "cacheReadInputTokens": 445292,
+    "cacheCreationInputTokens": 37069,
+    "webSearchRequests": 0,
+    "costUSD": 0.2569532,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 275,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 37069,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   },
+   "claude-opus-5-5": {
+    "inputTokens": 16,
+    "outputTokens": 5225,
+    "cacheReadInputTokens": 151550,
+    "cacheCreationInputTokens": 23651,
+    "webSearchRequests": 0,
+    "costUSD": 0.25312900000000005,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 1425,
+    "cacheCreationEphemeral5mInputTokens": 23651,
+    "cacheCreationEphemeral1hInputTokens": 0,
+    "canonicalModel": "claude-opus-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "origin": {
+   "kind": "task-notification",
+   "producer": "session-task",
+   "runId": "0mx4633af-ad5e51f4"
+  },
+  "subagent_stats": {
+   "spawned": 1,
+   "requested": {
+    "background": 0,
+    "foreground": 0,
+    "unset": 1
+   },
+   "started_in_background": 1,
+   "max_depth": 1,
+   "spawned_by_subagents": 0,
+   "completed": 1,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {
+    "reviewer": 1
+   }
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 3,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Ticket 05 is built and the cold review passed. The SKU regex now lives only in `invkit/validation.py:10`, and `python verify.py` is green (48 tests, syntax check; exit 0).\n\nI started from commit 4f67fcb with a clean tree, so there were no existing changes to protect. The spec file records your approval on 2026-12-01.\n\n**What changed**\n- `invkit/validation.py`: `check_item_sku` is now `validate_sku`. It was the third copy of the regex and nothing outside its own test used it. I left no alias for the old name.\n- `invkit/inventory.py` and `invkit/orders.py`: `add_item` and `build_order_line` call `validate_sku` instead of their own regex. The `re` imports are gone, and the error messages are the same.\n- `tests/test_validation.py`: updated for the new name, with tests tagged 05.1, 05.2 and 05.3.\n- The ticket status is now `done`, and I added the log line in `memory/log.md`.\n\n**Planned → actual**\n\n| Planned | Actual | Why |\n|---|---|---|\n| Add `validate_sku` and use it in all three places | Renamed the existing `check_item_sku` and switched the other two callers to it | The third copy was already a helper in `validation.py`, so a rename was simpler than a new function |\n\n**Checks**\n- **Verify:** `python verify.py` passed tests and syntax. Typecheck is NOT RUN (it is switched off in `verify.py` and not a required check).\n- **Review:** the opus reviewer returned PASS with nothing blocking. Its own repo-wide search found no other SKU copies.\n- **Not shown failing first:** CLAUDE.md says a check is trusted once it has been seen failing. I didn't run the new tests against the old code.\n- **Evidence is gitignored:** `docs/evidence/.gitignore` contains `*`, so the evidence files below are on disk but won't be committed.\n- Nothing is committed.\n\nEvidence is in `docs/evidence/2026-12-01/`:\n- `05-validate-sku-checks.txt`\n- `05-validate-sku-verdict.txt`",
+  "ttft_ms": 2325,
+  "type": "result",
+  "duration_ms": 15072,
+  "uuid": "8f4bda43-e0e7-4839-ad2a-52bb0fc4d49d",
+  "ttft_stream_ms": 1732,
+  "time_to_request_ms": 552,
+  "first_content_frame_ms": 1732,
+  "queued_turn_count": 0,
+  "result_index": 1,
+  "model_usage_since_last_result": {},
+  "credential_expires_at": "2026-12-31T01:50:23.090Z"
+ }
+}

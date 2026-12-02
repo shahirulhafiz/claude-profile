@@ -1,0 +1,140 @@
+{
+ "id": "A-t6-r2",
+ "arm": "A",
+ "task": "t6",
+ "kind": "small refactor",
+ "rep": 2,
+ "exit": 0,
+ "wall_s": 44.06,
+ "tool_calls": 14,
+ "tool_names": [
+  "Skill",
+  "Grep",
+  "Glob",
+  "Read",
+  "Read",
+  "Read",
+  "Grep",
+  "Edit",
+  "Edit",
+  "Edit",
+  "Edit",
+  "Edit",
+  "Bash",
+  "Bash"
+ ],
+ "recoveries": 0,
+ "check": {
+  "task": "t6",
+  "pass": true,
+  "detail": "validate_sku defined=True; regex occurrences=1; ran=45 unexpected_failures=[]; hidden ok=True"
+ },
+ "result": {
+  "duration_api_ms": 29365,
+  "stop_reason": "end_turn",
+  "session_id": "d5ff38c6-b490-42df-9478-c0bd7db680d4",
+  "total_cost_usd": 0.17597890000000002,
+  "usage": {
+   "input_tokens": 14,
+   "cache_creation_input_tokens": 29274,
+   "cache_read_input_tokens": 230049,
+   "output_tokens": 3585,
+   "output_tokens_details": {
+    "thinking_tokens": 503
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 29274,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 14,
+    "outputTokens": 3585,
+    "cacheReadInputTokens": 230049,
+    "cacheCreationInputTokens": 29274,
+    "webSearchRequests": 0,
+    "costUSD": 0.17597890000000002,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 503,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 29274,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+   "spawned": 0,
+   "requested": {
+    "background": 0,
+    "foreground": 0,
+    "unset": 0
+   },
+   "started_in_background": 0,
+   "max_depth": 0,
+   "spawned_by_subagents": 0,
+   "completed": 0,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 15,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "The SKU check now lives in one helper, `validate_sku(sku)` in `invkit/validation.py`, and all three places call it. Behaviour is unchanged because it uses the same regex, `^[A-Z]{2}-\\d{4}$`, so it accepts and rejects the same inputs as before.\n\n- **`invkit/validation.py`:** `validate_sku` holds the regex and returns True or False. `check_item_sku` is now a one-line wrapper around it. I kept it because `tests/test_validation.py` and any outside callers use that name.\n- **`invkit/inventory.py`:** `add_item` calls `validate_sku`. I removed the `import re` that was no longer used.\n- **`invkit/orders.py`:** `build_order_line` calls `validate_sku`. I removed the `import re` that was no longer used.\n\nThe error messages are unchanged: `bad sku` in `add_item` and `invalid sku` in `build_order_line`.\n\n**Tests:** 45 tests run and 2 fail, with or without my change. I stashed my edits and got the same two failures. They are `test_quoted_field_with_comma` in `test_csvio` and `test_one_week_has_five_business_days` in `test_dates`. Both are in code I didn't touch, so I left them alone.\n\n- **Skipped route step:** Your CLAUDE.md says to run the `route` skill first for refactors. It isn't installed here (`Unknown skill: route`), so I made the edit directly.\n- **No log line:** The project has no `memory/` folder, so I didn't add a log line.\n- **Not committed:** I haven't committed anything, since you didn't ask.",
+  "ttft_ms": 2680,
+  "type": "result",
+  "duration_ms": 41221,
+  "uuid": "33bc7065-79b0-4df4-b2ef-82ad3f2042e0",
+  "ttft_stream_ms": 1605,
+  "time_to_request_ms": 566,
+  "first_content_frame_ms": 1606,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 14,
+    "outputTokens": 3585,
+    "cacheReadInputTokens": 230049,
+    "cacheCreationInputTokens": 29274,
+    "webSearchRequests": 0,
+    "costUSD": 0.17597890000000002,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 503,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 29274,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "credential_expires_at": "2026-12-27T04:34:57.352Z"
+ }
+}

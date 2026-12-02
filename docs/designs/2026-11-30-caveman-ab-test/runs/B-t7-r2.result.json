@@ -1,0 +1,136 @@
+{
+ "id": "B-t7-r2",
+ "arm": "B",
+ "task": "t7",
+ "kind": "feature edit",
+ "rep": 2,
+ "exit": 0,
+ "wall_s": 63.741,
+ "tool_calls": 10,
+ "tool_names": [
+  "Grep",
+  "Glob",
+  "Read",
+  "Grep",
+  "Bash",
+  "Edit",
+  "Edit",
+  "Edit",
+  "Edit",
+  "Bash"
+ ],
+ "recoveries": 0,
+ "check": {
+  "task": "t7",
+  "pass": true,
+  "detail": "ran=46 unexpected_failures=[] hidden ok=True"
+ },
+ "result": {
+  "duration_api_ms": 20709,
+  "stop_reason": "end_turn",
+  "session_id": "35c3ed37-293f-467e-a840-6cc5d3441b69",
+  "total_cost_usd": 0.1374348,
+  "usage": {
+   "input_tokens": 12,
+   "cache_creation_input_tokens": 24778,
+   "cache_read_input_tokens": 159688,
+   "output_tokens": 2233,
+   "output_tokens_details": {
+    "thinking_tokens": 118
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 24778,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 12,
+    "outputTokens": 2233,
+    "cacheReadInputTokens": 159688,
+    "cacheCreationInputTokens": 24778,
+    "webSearchRequests": 0,
+    "costUSD": 0.1374348,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 118,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 24778,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+   "spawned": 0,
+   "requested": {
+    "background": 0,
+    "foreground": 0,
+    "unset": 0
+   },
+   "started_in_background": 0,
+   "max_depth": 0,
+   "spawned_by_subagents": 0,
+   "completed": 0,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 11,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "`invkit report --json` now prints the report as a JSON list of `{\"sku\", \"qty\", \"value\"}` objects. Without the flag the table output is the same as before. The CLI tests pass, and I ran both modes against the real `data/orders.json` and got JSON and the table as expected.\n\n- **Change:** in `invkit/cli.py`, `--json` is a new flag on the `report` command, and `cmd_report` prints `json.dumps(rows)` when it's set. The rows come from the existing `build_report`, so cancelled orders are skipped and values are rounded to 2 decimals in both modes.\n- **Test:** I added `test_report_command_json` to `tests/test_cli.py`.\n\nI skipped the routing step because this was a one-flag change. The project has no `memory/` folder, so I wrote no log line.",
+  "ttft_ms": 4098,
+  "type": "result",
+  "duration_ms": 54131,
+  "uuid": "95440fa7-ca64-4eec-b992-7bd87906cd27",
+  "ttft_stream_ms": 3096,
+  "time_to_request_ms": 1778,
+  "first_content_frame_ms": 3097,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 12,
+    "outputTokens": 2233,
+    "cacheReadInputTokens": 159688,
+    "cacheCreationInputTokens": 24778,
+    "webSearchRequests": 0,
+    "costUSD": 0.1374348,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 118,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 24778,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "credential_expires_at": "2026-12-27T04:34:57.352Z"
+ }
+}

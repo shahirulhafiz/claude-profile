@@ -1,0 +1,59 @@
+diff --git a/invkit/cli.py b/invkit/cli.py
+index bcca8c9..3cb3802 100644
+--- a/invkit/cli.py
++++ b/invkit/cli.py
+@@ -1,6 +1,7 @@
+ """Command line interface for invkit."""
+ 
+ import argparse
++import json
+ import os
+ import sys
+ 
+@@ -35,7 +36,10 @@ def format_report(rows):
+ 
+ def cmd_report(args):
+     rows = build_report(load_orders(args.data))
+-    print(format_report(rows))
++    if args.json:
++        print(json.dumps(rows))
++    else:
++        print(format_report(rows))
+     return 0
+ 
+ 
+@@ -44,6 +48,8 @@ def make_parser():
+     sub = parser.add_subparsers(dest="command", required=True)
+     rep = sub.add_parser("report", help="print per-SKU quantity and value")
+     rep.add_argument("--data", default=DEFAULT_DATA, help="path to orders.json")
++    rep.add_argument("--json", action="store_true",
++                     help="print the report as a JSON list of objects")
+     rep.set_defaults(func=cmd_report)
+     return parser
+ 
+diff --git a/tests/test_cli.py b/tests/test_cli.py
+index 57691e2..4895014 100644
+--- a/tests/test_cli.py
++++ b/tests/test_cli.py
+@@ -38,3 +38,17 @@ class TestReport(unittest.TestCase):
+         out = buf.getvalue().splitlines()
+         self.assertTrue(out[0].startswith("SKU"))
+         self.assertIn("AB-1234", out[1])
++
++    def test_report_command_json(self):
++        with tempfile.TemporaryDirectory() as d:
++            path = os.path.join(d, "orders.json")
++            with open(path, "w") as fh:
++                json.dump(ORDERS, fh)
++            buf = io.StringIO()
++            with contextlib.redirect_stdout(buf):
++                rc = cli.main(["report", "--data", path, "--json"])
++        self.assertEqual(rc, 0)
++        self.assertEqual(json.loads(buf.getvalue()), [
++            {"sku": "AB-1234", "qty": 3, "value": 9.0},
++            {"sku": "CD-0001", "qty": 1, "value": 1.25},
++        ])
+
+# git status --porcelain
+ M invkit/cli.py
+ M tests/test_cli.py

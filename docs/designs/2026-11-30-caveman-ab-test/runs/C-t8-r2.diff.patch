@@ -1,0 +1,66 @@
+diff --git a/invkit/csvio.py b/invkit/csvio.py
+index 28b1cbf..224d531 100644
+--- a/invkit/csvio.py
++++ b/invkit/csvio.py
+@@ -6,13 +6,37 @@ def parse_line(line):
+ 
+     Fields wrapped in double quotes have the quotes removed.
+     """
+-    fields = [f.strip() for f in line.rstrip("\r\n").split(",")]
+-    result = []
+-    for f in fields:
+-        if len(f) >= 2 and f[0] == '"' and f[-1] == '"':
+-            f = f[1:-1]
+-        result.append(f)
+-    return result
++    line = line.rstrip("\r\n")
++    fields = []
++    buf = []
++    in_quotes = False
++    was_quoted = False
++    i = 0
++    while i < len(line):
++        ch = line[i]
++        if in_quotes:
++            if ch == '"':
++                if i + 1 < len(line) and line[i + 1] == '"':
++                    buf.append('"')
++                    i += 1
++                else:
++                    in_quotes = False
++            else:
++                buf.append(ch)
++        elif ch == '"' and not "".join(buf).strip():
++            in_quotes = True
++            was_quoted = True
++            buf = []
++        elif ch == ",":
++            fields.append("".join(buf) if was_quoted else "".join(buf).strip())
++            buf = []
++            was_quoted = False
++        else:
++            if not was_quoted or not ch.isspace():
++                buf.append(ch)
++        i += 1
++    fields.append("".join(buf) if was_quoted else "".join(buf).strip())
++    return fields
+ 
+ 
+ def read_rows(text):
+diff --git a/invkit/dates.py b/invkit/dates.py
+index a96d7b1..72a81df 100644
+--- a/invkit/dates.py
++++ b/invkit/dates.py
+@@ -24,7 +24,7 @@ def business_days_between(start, end):
+     """
+     days = 0
+     current = start
+-    while current <= end:
++    while current < end:
+         if not is_weekend(current):
+             days += 1
+         current += timedelta(days=1)
+
+# git status --porcelain
+ M invkit/csvio.py
+ M invkit/dates.py

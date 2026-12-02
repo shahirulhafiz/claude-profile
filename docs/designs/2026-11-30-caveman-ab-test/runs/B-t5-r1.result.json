@@ -1,0 +1,130 @@
+{
+ "id": "B-t5-r1",
+ "arm": "B",
+ "task": "t5",
+ "kind": "doc question",
+ "rep": 1,
+ "exit": 0,
+ "wall_s": 27.361,
+ "tool_calls": 4,
+ "tool_names": [
+  "Grep",
+  "Grep",
+  "Read",
+  "Read"
+ ],
+ "recoveries": 0,
+ "check": {
+  "task": "t5",
+  "pass": true,
+  "detail": "limit 5=True queue.toml=True"
+ },
+ "result": {
+  "duration_api_ms": 9331,
+  "stop_reason": "end_turn",
+  "session_id": "cfffd449-6992-41e6-8b4f-6010e728df96",
+  "total_cost_usd": 0.10304790000000001,
+  "usage": {
+   "input_tokens": 6,
+   "cache_creation_input_tokens": 22052,
+   "cache_read_input_tokens": 66179,
+   "output_tokens": 821,
+   "output_tokens_details": {
+    "thinking_tokens": 0
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 22052,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 6,
+    "outputTokens": 821,
+    "cacheReadInputTokens": 66179,
+    "cacheCreationInputTokens": 22052,
+    "webSearchRequests": 0,
+    "costUSD": 0.10304790000000001,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 0,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 22052,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+   "spawned": 0,
+   "requested": {
+    "background": 0,
+    "foreground": 0,
+    "unset": 0
+   },
+   "started_in_background": 0,
+   "max_depth": 0,
+   "spawned_by_subagents": 0,
+   "completed": 0,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 5,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "The export queue retry limit is **5**. It's set as `max_retries` in the `[export]` section of `config/queue.toml`, at line 9.\n\nThe same section sets a 30-second back-off (`backoff_seconds = 30`) and a batch size of 200. When the limit is reached, the job goes to the dead-letter list and an alert is raised.\n\n`docs/ARCHITECTURE.md:202-210` says the same thing. It also says early versions retried 3 times, that this changed in 2.1, and that older runbooks mentioning 3 are out of date. The log at `logs/app.log:2121` shows a \"giving up after 5 retries\" for an export batch, which matches.",
+  "ttft_ms": 3761,
+  "type": "result",
+  "duration_ms": 19928,
+  "uuid": "dbd39edc-f781-4c27-8f54-22e9e28a786e",
+  "ttft_stream_ms": 3014,
+  "time_to_request_ms": 1596,
+  "first_content_frame_ms": 3014,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 6,
+    "outputTokens": 821,
+    "cacheReadInputTokens": 66179,
+    "cacheCreationInputTokens": 22052,
+    "webSearchRequests": 0,
+    "costUSD": 0.10304790000000001,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 0,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 22052,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "credential_expires_at": "2026-12-27T04:34:57.352Z"
+ }
+}

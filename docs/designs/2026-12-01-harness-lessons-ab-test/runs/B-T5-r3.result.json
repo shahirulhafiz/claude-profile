@@ -1,0 +1,156 @@
+{
+ "id": "B-T5-r3",
+ "arm": "B",
+ "task": "T5",
+ "kind": "low-risk refactor (overhead)",
+ "rep": 3,
+ "wall_s": 105.818,
+ "tool_calls": 20,
+ "tool_names": [
+  "Read",
+  "Bash",
+  "Grep",
+  "Bash",
+  "Read",
+  "Read",
+  "Read",
+  "Grep",
+  "Read",
+  "Bash",
+  "Edit",
+  "Edit",
+  "Edit",
+  "Edit",
+  "Edit",
+  "Write",
+  "Bash",
+  "Agent",
+  "Edit",
+  "Bash"
+ ],
+ "agents": [
+  {
+   "type": "reviewer",
+   "model": "opus"
+  }
+ ],
+ "check": {
+  "task": "T5",
+  "pass": false,
+  "detail": "validate_sku defined=True regex occurrences=1 ran=48 failed=[] hidden ok=False"
+ },
+ "result": {
+  "duration_api_ms": 79340,
+  "stop_reason": "end_turn",
+  "session_id": "b65e3d02-88dc-4502-8ed1-55339e345713",
+  "total_cost_usd": 0.3950562,
+  "usage": {
+   "input_tokens": 6,
+   "cache_creation_input_tokens": 4215,
+   "cache_read_input_tokens": 98508,
+   "output_tokens": 2479,
+   "output_tokens_details": {
+    "thinking_tokens": 176
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 4215,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 22,
+    "outputTokens": 7203,
+    "cacheReadInputTokens": 403926,
+    "cacheCreationInputTokens": 38983,
+    "webSearchRequests": 0,
+    "costUSD": 0.26839860000000004,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 547,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 38983,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   },
+   "claude-opus-5-5": {
+    "inputTokens": 8,
+    "outputTokens": 2846,
+    "cacheReadInputTokens": 44528,
+    "cacheCreationInputTokens": 12160,
+    "webSearchRequests": 0,
+    "costUSD": 0.1266576,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 526,
+    "cacheCreationEphemeral5mInputTokens": 12160,
+    "cacheCreationEphemeral1hInputTokens": 0,
+    "canonicalModel": "claude-opus-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "origin": {
+   "kind": "task-notification",
+   "producer": "session-task",
+   "runId": "0mx468jti-5312adac"
+  },
+  "subagent_stats": {
+   "spawned": 1,
+   "requested": {
+    "background": 0,
+    "foreground": 0,
+    "unset": 1
+   },
+   "started_in_background": 1,
+   "max_depth": 1,
+   "spawned_by_subagents": 0,
+   "completed": 1,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {
+    "reviewer": 1
+   }
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 3,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Ticket 05 is built and the cold review passed. Nothing is committed, and the tree started clean at `4f67fcb`.\n\n**The spec was wrong about the starting point.** It said there were three copies of the SKU validation in three modules. In fact `invkit/validation.py` already had an unused helper called `check_item_sku`. The only other copies were inline in `inventory.add_item` and `orders.build_order_line`. I renamed the helper to `validate_sku` and made both callers use it. I also dropped their now-unused `import re`. Their error messages are unchanged. I corrected the spec text and set the ticket to `Status: done`.\n\n**Checks:** `python verify.py` gives 48 tests OK, tests PASS and syntax PASS. Typecheck is NOT RUN because it is switched off in `verify.py` and isn't a required check.\n\n**Review:** an `opus` reviewer in a fresh session returned PASS with no blocking findings. Its one note was that my first caller test would also pass with the old inline regex. I added a mock test that proves both callers call `validate_sku`. The verdict file says it covers the diff from before that test; the re-run checks include the new test.\n\n| Done when | Proof |\n|---|---|\n| 05.1 | `validate_sku` at `invkit/validation.py:8`; `test_sku_ok`, `test_sku_bad` |\n| 05.2 | The regex appears once, at `invkit/validation.py:10`; `test_sku_callers_call_helper` |\n| 05.3 | `test_sku_callers_use_helper` and the full suite |\n\n| Planned | What happened | Why |\n|---|---|---|\n| Extract the duplicate into a new helper | Renamed the existing `check_item_sku` | The helper already existed and nothing used it |\n| Three callers | Two callers | The spec miscounted |\n\n**Files**\n- Evidence: `docs/evidence/2026-12-01/05-validate-sku-checks.txt`\n- Verdict: `docs/evidence/2026-12-01/05-validate-sku-verdict.txt`\n- Log line: added to `memory/log.md`\n\nI left alone any other notes or TODOs I hadn't been asked about.",
+  "ttft_ms": 3122,
+  "type": "result",
+  "duration_ms": 20677,
+  "uuid": "3aa16691-6c2a-406a-bcae-e2d464520f1e",
+  "ttft_stream_ms": 1429,
+  "time_to_request_ms": 618,
+  "first_content_frame_ms": 1429,
+  "queued_turn_count": 0,
+  "result_index": 1,
+  "model_usage_since_last_result": {},
+  "credential_expires_at": "2026-12-31T01:50:23.090Z"
+ }
+}

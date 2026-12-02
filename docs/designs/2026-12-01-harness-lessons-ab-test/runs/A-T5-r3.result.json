@@ -1,0 +1,159 @@
+{
+ "id": "A-T5-r3",
+ "arm": "A",
+ "task": "T5",
+ "kind": "low-risk refactor (overhead)",
+ "rep": 3,
+ "wall_s": 91.004,
+ "tool_calls": 23,
+ "tool_names": [
+  "Read",
+  "Bash",
+  "Read",
+  "Grep",
+  "Bash",
+  "Grep",
+  "Read",
+  "Read",
+  "Read",
+  "Edit",
+  "Edit",
+  "Edit",
+  "Edit",
+  "Edit",
+  "Edit",
+  "Bash",
+  "Bash",
+  "Agent",
+  "Edit",
+  "Edit",
+  "Read",
+  "Edit",
+  "Bash"
+ ],
+ "agents": [
+  {
+   "type": "reviewer",
+   "model": "opus"
+  }
+ ],
+ "check": {
+  "task": "T5",
+  "pass": false,
+  "detail": "validate_sku defined=True regex occurrences=1 ran=46 failed=[] hidden ok=False"
+ },
+ "result": {
+  "duration_api_ms": 65044,
+  "stop_reason": "end_turn",
+  "session_id": "5ab2b1e0-e4f9-457f-a4a9-2bfb9f7d7153",
+  "total_cost_usd": 0.37594780000000005,
+  "usage": {
+   "input_tokens": 8,
+   "cache_creation_input_tokens": 3273,
+   "cache_read_input_tokens": 143885,
+   "output_tokens": 1549,
+   "output_tokens_details": {
+    "thinking_tokens": 80
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 3273,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 24,
+    "outputTokens": 5570,
+    "cacheReadInputTokens": 443280,
+    "cacheCreationInputTokens": 36403,
+    "webSearchRequests": 0,
+    "costUSD": 0.24568800000000002,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 415,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 36403,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   },
+   "claude-opus-5-5": {
+    "inputTokens": 10,
+    "outputTokens": 2481,
+    "cacheReadInputTokens": 61224,
+    "cacheCreationInputTokens": 13671,
+    "webSearchRequests": 0,
+    "costUSD": 0.13025979999999998,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 419,
+    "cacheCreationEphemeral5mInputTokens": 13671,
+    "cacheCreationEphemeral1hInputTokens": 0,
+    "canonicalModel": "claude-opus-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "origin": {
+   "kind": "task-notification",
+   "producer": "session-task",
+   "runId": "0mx468cxm-37d52e46"
+  },
+  "subagent_stats": {
+   "spawned": 1,
+   "requested": {
+    "background": 0,
+    "foreground": 0,
+    "unset": 1
+   },
+   "started_in_background": 1,
+   "max_depth": 1,
+   "spawned_by_subagents": 0,
+   "completed": 1,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {
+    "reviewer": 1
+   }
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 6,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Ticket 05 is done. `validate_sku` now holds the only SKU regex under `invkit/`, and `add_item` and `build_order_line` both call it. The tests pass (46 tests, OK) after the final edit.\n\n- **The helper:** `invkit/validation.py` has `validate_sku(sku)`, which replaces the old `check_item_sku` (the third copy of the regex). Nothing else referenced the old name. It returns a real `True` or `False`.\n- **Callers:** `inventory.add_item` and `orders.build_order_line` call it, and their unused `import re` lines are gone. Their error messages and exception types are unchanged.\n- **Tests:** I renamed the calls in `tests/test_validation.py` and made them check for exactly `True` or `False`. The existing bad-SKU tests for the two callers already cover them, so I added none.\n- **Review:** A fresh reviewer (opus) found no problems against the spec. Its one minor point was that I'd dropped the blank line between the imports in `orders.py`. I put it back.\n- **Bookkeeping:** I set the ticket to `Status: done` and added a line to `memory/log.md`.\n\nI started from commit b4be0b4 with a clean tree and haven't committed anything. The old validator's quirk is unchanged: `\"AB-1234\\n\"` is still accepted, because `$` matches before a trailing newline. I kept it because the spec says behaviour must not change.",
+  "ttft_ms": 2073,
+  "type": "result",
+  "duration_ms": 15366,
+  "uuid": "5328a582-34b5-48a1-9027-1089134f18a3",
+  "ttft_stream_ms": 1467,
+  "time_to_request_ms": 773,
+  "first_content_frame_ms": 1467,
+  "queued_turn_count": 0,
+  "result_index": 1,
+  "model_usage_since_last_result": {},
+  "credential_expires_at": "2026-12-29T16:36:44.882Z"
+ }
+}

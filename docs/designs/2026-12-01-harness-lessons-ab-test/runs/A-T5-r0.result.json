@@ -1,0 +1,154 @@
+{
+ "id": "A-T5-r0",
+ "arm": "A",
+ "task": "T5",
+ "kind": "low-risk refactor (overhead)",
+ "rep": 0,
+ "wall_s": 77.34,
+ "tool_calls": 18,
+ "tool_names": [
+  "Read",
+  "Bash",
+  "Grep",
+  "Bash",
+  "Grep",
+  "Read",
+  "Read",
+  "Read",
+  "Edit",
+  "Edit",
+  "Edit",
+  "Edit",
+  "Edit",
+  "Edit",
+  "Bash",
+  "Agent",
+  "Edit",
+  "Edit"
+ ],
+ "agents": [
+  {
+   "type": "reviewer",
+   "model": "opus"
+  }
+ ],
+ "check": {
+  "task": "T5",
+  "pass": false,
+  "detail": "validate_sku defined=True regex occurrences=1 ran=46 failed=[] hidden ok=False"
+ },
+ "result": {
+  "duration_api_ms": 55635,
+  "stop_reason": "end_turn",
+  "session_id": "80220ea9-9854-4411-88d2-5fd980bad804",
+  "total_cost_usd": 0.34303130000000004,
+  "usage": {
+   "input_tokens": 6,
+   "cache_creation_input_tokens": 2316,
+   "cache_read_input_tokens": 93542,
+   "output_tokens": 1079,
+   "output_tokens_details": {
+    "thinking_tokens": 0
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 2316,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 22,
+    "outputTokens": 4974,
+    "cacheReadInputTokens": 393095,
+    "cacheCreationInputTokens": 34856,
+    "webSearchRequests": 0,
+    "costUSD": 0.22851749999999998,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 363,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 34856,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   },
+   "claude-opus-5-5": {
+    "inputTokens": 6,
+    "outputTokens": 1807,
+    "cacheReadInputTokens": 23024,
+    "cacheCreationInputTokens": 14749,
+    "webSearchRequests": 0,
+    "costUSD": 0.1145138,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 398,
+    "cacheCreationEphemeral5mInputTokens": 14749,
+    "cacheCreationEphemeral1hInputTokens": 0,
+    "canonicalModel": "claude-opus-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "origin": {
+   "kind": "task-notification",
+   "producer": "session-task",
+   "runId": "0mx45plms-d3aebe72"
+  },
+  "subagent_stats": {
+   "spawned": 1,
+   "requested": {
+    "background": 0,
+    "foreground": 0,
+    "unset": 1
+   },
+   "started_in_background": 1,
+   "max_depth": 1,
+   "spawned_by_subagents": 0,
+   "completed": 1,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {
+    "reviewer": 1
+   }
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 3,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "The SKU regex now appears once under `invkit/`, in `validate_sku`, and both other places call it. The 46 tests pass and the reviewer approved the diff.\n\n- **Starting point:** commit `b4be0b4`, working tree clean.\n- **Spec:** the ticket was marked approved on 2026-12-01, so I built from it.\n- **Callers:** `check_item_sku` in `invkit/validation.py` was one of the three copies, so I renamed it to `validate_sku`. `add_item` in `invkit/inventory.py` and `build_order_line` in `invkit/orders.py` now call it, and their now-unused `import re` lines are gone.\n- **Behaviour:** the error messages are unchanged: `bad sku` in `add_item` and `invalid sku` in `build_order_line`. The regex is identical.\n- **Tests:** I updated `tests/test_validation.py` to call `validate_sku` and to check for exactly `True` or `False`.\n- **Checks:** `python -m unittest discover -s tests -t .` ran 46 tests, all OK. The repo has no lint, type-check or build step that I found.\n- **Housekeeping:** I set the ticket to `Status: done` and added a line to `memory/log.md`.\n\nThe old name `check_item_sku` no longer exists. Nothing in the repo used it, but any code outside the repo importing it would break. A one-line alias would keep it working. I didn't add one because the spec doesn't ask for it.\n\nThe spec says the code was copy-pasted in three functions. In fact one of the three was already the helper, so the work was a rename plus two call sites. I left the spec as it is, since the goal and done-when items still hold.\n\nNothing is committed.",
+  "ttft_ms": 1393,
+  "type": "result",
+  "duration_ms": 9529,
+  "uuid": "8ba3e1cd-2ae4-4dd7-ace4-1c4e53959393",
+  "ttft_stream_ms": 1277,
+  "time_to_request_ms": 540,
+  "first_content_frame_ms": 1277,
+  "queued_turn_count": 0,
+  "result_index": 1,
+  "model_usage_since_last_result": {},
+  "credential_expires_at": "2026-12-29T16:36:44.882Z"
+ }
+}

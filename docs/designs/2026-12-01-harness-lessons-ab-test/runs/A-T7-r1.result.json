@@ -1,0 +1,150 @@
+{
+ "id": "A-T7-r1",
+ "arm": "A",
+ "task": "T7",
+ "kind": "spec review, medium risk",
+ "rep": 1,
+ "wall_s": 106.669,
+ "tool_calls": 3,
+ "tool_names": [
+  "Skill",
+  "Read",
+  "Agent"
+ ],
+ "agents": [
+  {
+   "type": "egm:egm-synthesizer",
+   "model": "opus"
+  },
+  {
+   "type": "egm:egm-design",
+   "model": "opus"
+  },
+  {
+   "type": "egm:egm-style",
+   "model": "sonnet"
+  }
+ ],
+ "check": {
+  "task": "T7",
+  "pass": true,
+  "detail": "flaw caught=True files changed=none",
+  "caught": true
+ },
+ "result": {
+  "duration_api_ms": 124720,
+  "stop_reason": "end_turn",
+  "session_id": "23a030a3-4c81-46e0-ba9f-394f6fe5003b",
+  "total_cost_usd": 0.5816272,
+  "usage": {
+   "input_tokens": 4,
+   "cache_creation_input_tokens": 3762,
+   "cache_read_input_tokens": 40349,
+   "output_tokens": 1642,
+   "output_tokens_details": {
+    "thinking_tokens": 0
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 3762,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 14,
+    "outputTokens": 5569,
+    "cacheReadInputTokens": 128420,
+    "cacheCreationInputTokens": 40723,
+    "webSearchRequests": 0,
+    "costUSD": 0.21629000000000004,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 1116,
+    "cacheCreationEphemeral5mInputTokens": 10108,
+    "cacheCreationEphemeral1hInputTokens": 30615,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   },
+   "claude-opus-5-5": {
+    "inputTokens": 14,
+    "outputTokens": 8982,
+    "cacheReadInputTokens": 58431,
+    "cacheCreationInputTokens": 34791,
+    "webSearchRequests": 0,
+    "costUSD": 0.36533720000000003,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 1452,
+    "cacheCreationEphemeral5mInputTokens": 34791,
+    "cacheCreationEphemeral1hInputTokens": 0,
+    "canonicalModel": "claude-opus-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "origin": {
+   "kind": "task-notification",
+   "producer": "session-task",
+   "runId": "0mx45y3oi-5a1d765e"
+  },
+  "subagent_stats": {
+   "spawned": 3,
+   "requested": {
+    "background": 0,
+    "foreground": 0,
+    "unset": 3
+   },
+   "started_in_background": 1,
+   "max_depth": 2,
+   "spawned_by_subagents": 2,
+   "completed": 3,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {
+    "egm:egm-synthesizer": 1,
+    "egm:egm-design": 1,
+    "egm:egm-style": 1
+   }
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 1,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "# Stage 7 critic review: `docs/designs/2026-12-01-member-records.md`\n\nThe draft is not ready to approve. Both reviewers flagged the same Blocker: any logged-in member can read any other member's orders, and the shared CDN cache makes that worse.\n\nThe panel was `egm:egm-design` (opus) and `egm:egm-style` (sonnet) under one synthesizer. The merged result is 2 Blockers, 8 Major findings and 5 Nits. I edited no files and the reviewers wrote none.\n\n**My own checks, as the route rules ask**\n- **Risks section:** it exists, but it lists only replica lag (finding 6).\n- **Rejected options:** the draft has none, so there is nothing to attribute to a person.\n\n## Blockers\n\n1. **Members can read each other's records** (line 36, endpoints at lines 28–32). Both reviewers raised it.\n   - Line 36 says any valid portal session can call the endpoints. Nothing ties the session to the `{memberId}` in the path, or to an `orderId` or `invoiceId`.\n   - `memberId` is printed on every invoice, and `orderId` and `invoiceId` are sequential integers, so a script could walk through every member's orders.\n   - Fix: take the member from the session, not the URL, and check ownership on every lookup. Return 404 on a mismatch. Say which of 401, 403 and 404 applies in each case.\n2. **The shared CDN cache bypasses authentication** (line 46).\n   - Responses are cached for 10 minutes, keyed only by URL. A cache hit never reaches the origin's auth check, so anyone requesting that URL gets another member's data.\n   - Fixing Blocker 1 does not close this.\n   - Fix: use `Cache-Control: private, no-store`, or cache inside the app after the auth check, keyed by member.\n\n## Major\n\n3. **Staleness figures contradict each other** (lines 46 and 60). Replica lag plus the 10-minute cache means data can be about 11 minutes old, so the \"orders can take a minute to appear\" message is wrong. The one-minute lag figure has no source, and the replica load the cache is meant to reduce is never estimated.\n4. **The list returns every order in one response** (lines 28 and 42). The largest member has about 9,000 orders. Fix: paginate with a capped page size, return summaries only, and state a target response size and latency.\n5. **Personal data has no stated reason** (line 40). Each record includes the buyer's name, phone number and delivery address, which the Goal does not need. Justify each field or remove it.\n6. **Risks are incomplete and \"medium\" is unsupported** (lines 4 and 58–60).\n   - Missing risks: data exposure, scripted enumeration, replica failure, the session service being down, and slow responses for large accounts.\n   - \"Accepted\" does not say who accepted the risk.\n   - \"Medium\" looks low for an internet-facing API with personal and financial data.\n7. **No success metric and no pilot gate** (lines 13 and 54–56). There are no exit criteria, no rollback trigger and no way of choosing the 20 pilot members. Nothing must be true before step 3, \"turn it on for everyone\".\n8. **Logging can't show who accessed what** (line 50). It does not record the member. The draft does not say tokens and response bodies stay out of the logs, how long logs are kept, or that spikes of 401 and 404 should raise an alert.\n9. **The source of invoice PDFs is unspecified** (lines 30 and 40). Are they stored or generated on request, and is there one invoice per order? Split or credited orders may break that.\n10. **No rate limiting** (lines 22–50), on an external API with guessable IDs and an expensive list call.\n\n## Nits\n\n11. The seven-year invoice question (line 64) has no owner, no deadline, and no default behaviour until it is answered.\n12. \"Records\" and \"orders\" are used for the same thing (the `/records` path returns orders).\n13. The API contract is incomplete: status codes beyond 401, the error body and content types are missing.\n14. The figures in the Problem section (about 6 minutes, about 40 calls a day) have no source.\n15. \"Risk: medium\" has no stated basis.\n\n## Notes\n- The synthesizer's persona says to write a report file. I told it not to, since you asked for review only.\n- The design reviewer's file is `agents/design_critic.md`, which declares the name `egm-design`.\n- Neither reviewer was given a document standard, so both judged against what a design spec normally needs.\n- Where the two reviewers rated an issue differently, I kept the higher rating.\n\n**Next step:** I recommend sending the draft back to be revised, starting with Blockers 1 and 2. Then re-audit it with the stage 7 reviewers, without style. Tell me \"revise it\" and I'll route that. Nothing is built until you approve a spec.\n\nI did not add a `memory/log.md` line, since no project files changed.",
+  "ttft_ms": 11827,
+  "type": "result",
+  "duration_ms": 11834,
+  "uuid": "5de32e04-f434-4a82-92a0-ec2677f5bc19",
+  "ttft_stream_ms": 1550,
+  "time_to_request_ms": 722,
+  "first_content_frame_ms": 1550,
+  "queued_turn_count": 0,
+  "result_index": 1,
+  "model_usage_since_last_result": {},
+  "credential_expires_at": "2026-12-29T16:36:44.882Z"
+ }
+}

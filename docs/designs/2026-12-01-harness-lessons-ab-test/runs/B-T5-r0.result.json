@@ -1,0 +1,157 @@
+{
+ "id": "B-T5-r0",
+ "arm": "B",
+ "task": "T5",
+ "kind": "low-risk refactor (overhead)",
+ "rep": 0,
+ "wall_s": 104.222,
+ "tool_calls": 21,
+ "tool_names": [
+  "Read",
+  "Bash",
+  "Grep",
+  "Bash",
+  "Grep",
+  "Read",
+  "Read",
+  "Read",
+  "Read",
+  "Edit",
+  "Edit",
+  "Edit",
+  "Edit",
+  "Edit",
+  "Write",
+  "Bash",
+  "Agent",
+  "Edit",
+  "Edit",
+  "Bash",
+  "Edit"
+ ],
+ "agents": [
+  {
+   "type": "reviewer",
+   "model": "opus"
+  }
+ ],
+ "check": {
+  "task": "T5",
+  "pass": false,
+  "detail": "validate_sku defined=True regex occurrences=1 ran=48 failed=[] hidden ok=False"
+ },
+ "result": {
+  "duration_api_ms": 75510,
+  "stop_reason": "end_turn",
+  "session_id": "32abe421-b5ad-4ac3-85a1-35ee5e7ebd26",
+  "total_cost_usd": 0.4055537,
+  "usage": {
+   "input_tokens": 8,
+   "cache_creation_input_tokens": 3910,
+   "cache_read_input_tokens": 148421,
+   "output_tokens": 2192,
+   "output_tokens_details": {
+    "thinking_tokens": 84
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 3910,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 22,
+    "outputTokens": 6656,
+    "cacheReadInputTokens": 412549,
+    "cacheCreationInputTokens": 38124,
+    "webSearchRequests": 0,
+    "costUSD": 0.2603549,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 283,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 38124,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   },
+   "claude-opus-5-5": {
+    "inputTokens": 10,
+    "outputTokens": 2931,
+    "cacheReadInputTokens": 63944,
+    "cacheCreationInputTokens": 14750,
+    "webSearchRequests": 0,
+    "costUSD": 0.14519880000000002,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 675,
+    "cacheCreationEphemeral5mInputTokens": 14750,
+    "cacheCreationEphemeral1hInputTokens": 0,
+    "canonicalModel": "claude-opus-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "origin": {
+   "kind": "task-notification",
+   "producer": "session-task",
+   "runId": "0mx45pnz2-b39dc1c2"
+  },
+  "subagent_stats": {
+   "spawned": 1,
+   "requested": {
+    "background": 0,
+    "foreground": 0,
+    "unset": 1
+   },
+   "started_in_background": 1,
+   "max_depth": 1,
+   "spawned_by_subagents": 0,
+   "completed": 1,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {
+    "reviewer": 1
+   }
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 5,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "Ticket 05 is built and the cold review passed. Nothing is committed.\n\n**What changed**\n- `invkit/validation.py`: I renamed the existing `check_item_sku` to `validate_sku`. It was the third copy of the regex, and nothing outside its own tests used it.\n- `invkit/inventory.py` (`add_item`) and `invkit/orders.py` (`build_order_line`): both now call `validate_sku`, and the unused `import re` is gone from each. The regex and the error messages are unchanged.\n- `tests/test_validation.py`: the tests now use the new name and carry the 05.1, 05.2 and 05.3 IDs. New tests check that the regex lives only in `validation.py` and that both callers use the helper. They also check that both callers raise the same errors as before.\n- `specs/tickets/05-validate-sku.md`: status is now `done`. `memory/log.md` has the log line.\n\n**Checks**\n- `python verify.py` gave 48 tests OK, tests PASS and syntax PASS. I re-ran it after the last test tweak and it was still green.\n- The typecheck step was NOT RUN, because `TYPECHECK = False` in `verify.py`. The ticket doesn't require it.\n- The reviewer's verdict was PASS, with no blocking issues.\n\n**Evidence**\n- Checks: `docs/evidence/2026-12-01/05-validate-sku-checks.txt`\n- Verdict: `docs/evidence/2026-12-01/05-validate-sku-verdict.txt`\n\n| Planned | What happened | Why |\n|---|---|---|\n| Extract the helper and use it in three places | Renamed the existing helper and pointed the other two at it | One of the three copies was already a helper in `validation.py`, so renaming it was the smallest change |\n| Edit the three modules | Also edited the tests and the ticket status | The old name's tests had to change, and the project's definition of done includes ticket status |\n\n**Non-blocking review notes**\n- N1 (the regex check only searched the top level of `invkit/`): fixed.\n- N2 (no valid-SKU call to `add_item` in the new tests): left as is.\n- N3 (the old name `check_item_sku` has no alias): left as is. Code outside this repo that imports it would break.",
+  "ttft_ms": 2128,
+  "type": "result",
+  "duration_ms": 18991,
+  "uuid": "012a3481-9d7d-4303-8457-927164d6b106",
+  "ttft_stream_ms": 1363,
+  "time_to_request_ms": 715,
+  "first_content_frame_ms": 1363,
+  "queued_turn_count": 0,
+  "result_index": 1,
+  "model_usage_since_last_result": {},
+  "credential_expires_at": "2026-12-31T01:50:23.090Z"
+ }
+}

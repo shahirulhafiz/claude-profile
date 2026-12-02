@@ -1,0 +1,129 @@
+{
+ "id": "B-t1-r2",
+ "arm": "B",
+ "task": "t1",
+ "kind": "code reading",
+ "rep": 2,
+ "exit": 0,
+ "wall_s": 34.862,
+ "tool_calls": 3,
+ "tool_names": [
+  "Grep",
+  "Read",
+  "Bash"
+ ],
+ "recoveries": 0,
+ "check": {
+  "task": "t1",
+  "pass": true,
+  "detail": "function named=True, 12% found=True"
+ },
+ "result": {
+  "duration_api_ms": 12424,
+  "stop_reason": "end_turn",
+  "session_id": "5bd60028-d1c6-4711-a22d-89f50fe87f28",
+  "total_cost_usd": 0.10223610000000001,
+  "usage": {
+   "input_tokens": 8,
+   "cache_creation_input_tokens": 20796,
+   "cache_read_input_tokens": 94061,
+   "output_tokens": 963,
+   "output_tokens_details": {
+    "thinking_tokens": 52
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 20796,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 8,
+    "outputTokens": 963,
+    "cacheReadInputTokens": 94061,
+    "cacheCreationInputTokens": 20796,
+    "webSearchRequests": 0,
+    "costUSD": 0.10223610000000001,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 52,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 20796,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+   "spawned": 0,
+   "requested": {
+    "background": 0,
+    "foreground": 0,
+    "unset": 0
+   },
+   "started_in_background": 0,
+   "max_depth": 0,
+   "spawned_by_subagents": 0,
+   "completed": 0,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 4,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "The bulk-order discount is computed by `order_size_discount_pct(qty)` in `invkit/pricing.py:44`. Its docstring says \"Percent off for bulk orders, by total number of units on the order.\"\n\nAn order of 120 units gets a **12%** discount. That is the `qty >= 100` tier, and 120 is below the 200-unit tier. The full tiers are:\n\n| Units | Discount |\n|---|---|\n| 200 or more | 18% |\n| 100 to 199 | 12% |\n| 50 to 99 | 6% |\n| 20 to 49 | 3% |\n| under 20 | 0% |\n\nThe other discount functions are `seasonal_discount_pct`, `loyalty_discount_pct`, `bundle_discount_pct`, `clearance_discount_pct` and `coupon_discount`. None of them is based on order quantity. `line_total` applies the bulk discount.\n\nMy first read of the file showed `...` in place of the function bodies. I read the raw file with `sed` to get the real thresholds above.",
+  "ttft_ms": 4901,
+  "type": "result",
+  "duration_ms": 27856,
+  "uuid": "ef34bf61-7775-481a-a5fc-468c4037381d",
+  "ttft_stream_ms": 3310,
+  "time_to_request_ms": 1725,
+  "first_content_frame_ms": 3310,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 8,
+    "outputTokens": 963,
+    "cacheReadInputTokens": 94061,
+    "cacheCreationInputTokens": 20796,
+    "webSearchRequests": 0,
+    "costUSD": 0.10223610000000001,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 52,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 20796,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "credential_expires_at": "2026-12-27T04:34:57.352Z"
+ }
+}

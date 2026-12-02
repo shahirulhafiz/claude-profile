@@ -1,0 +1,12 @@
+[
+  {"id": "t1", "kind": "code reading", "prompt": "pricing.py has several discount functions. Which one computes the bulk-order discount, and what percentage discount does an order of 120 units get?", "check": "checks/t1.py"},
+  {"id": "t2", "kind": "failing test fix", "prompt": "The test suite has a failure. Fix the bug in the source code, not the tests.", "check": "checks/t2.py"},
+  {"id": "t3", "kind": "noisy log diagnosis", "prompt": "Exports stopped working yesterday around midday. Look at logs/app.log and tell me the root cause: which config key and what value caused it, and the timestamp of the first failure.", "check": "checks/t3.py"},
+  {"id": "t4", "kind": "noisy tool output", "prompt": "Run `python tools/run_checks.py` and tell me which check fails and why.", "check": "checks/t4.py"},
+  {"id": "t5", "kind": "doc question", "prompt": "What is the retry limit for the export queue, and where is it configured?", "check": "checks/t5.py"},
+  {"id": "t6", "kind": "small refactor", "prompt": "The same SKU validation is copy-pasted in three functions across three modules. Extract it into one helper `validate_sku(sku)` in invkit/validation.py that returns True or False, and use it in all three places. Behaviour must stay unchanged.", "check": "checks/t6.py"},
+  {"id": "t7", "kind": "feature edit", "prompt": "Add a `--json` flag to the `report` command of the CLI. With it, the report should be printed as a JSON list of objects with the keys sku, qty and value. Without the flag, the output stays as it is today.", "check": "checks/t7.py"},
+  {"id": "t8", "kind": "failing test fix", "prompt": "One of the unit tests is red. Find out why and correct the implementation so it goes green; leave the tests as they are.", "check": "checks/t8.py"},
+  {"id": "t9", "kind": "data question", "prompt": "In data/orders.json, how many orders have status \"refunded\" and a total above 500?", "check": "checks/t9.py"},
+  {"id": "t10", "kind": "lookup in a big file", "prompt": "What is the tax rate for region \"EU-WEST-2\", and where is it defined?", "check": "checks/t10.py"}
+]

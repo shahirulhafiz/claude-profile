@@ -1,0 +1,129 @@
+{
+ "id": "B-t3-r2",
+ "arm": "B",
+ "task": "t3",
+ "kind": "noisy log diagnosis",
+ "rep": 2,
+ "exit": 0,
+ "wall_s": 38.12,
+ "tool_calls": 3,
+ "tool_names": [
+  "Grep",
+  "Bash",
+  "Bash"
+ ],
+ "recoveries": 0,
+ "check": {
+  "task": "t3",
+  "pass": true,
+  "detail": "key=True value=True timestamp=True"
+ },
+ "result": {
+  "duration_api_ms": 11371,
+  "stop_reason": "end_turn",
+  "session_id": "49763ae4-0966-4465-8ac7-7949cde3a423",
+  "total_cost_usd": 0.1122399,
+  "usage": {
+   "input_tokens": 8,
+   "cache_creation_input_tokens": 22471,
+   "cache_read_input_tokens": 95599,
+   "output_tokens": 1278,
+   "output_tokens_details": {
+    "thinking_tokens": 153
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 22471,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 8,
+    "outputTokens": 1278,
+    "cacheReadInputTokens": 95599,
+    "cacheCreationInputTokens": 22471,
+    "webSearchRequests": 0,
+    "costUSD": 0.1122399,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 153,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 22471,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+   "spawned": 0,
+   "requested": {
+    "background": 0,
+    "foreground": 0,
+    "unset": 0
+   },
+   "started_in_background": 0,
+   "max_depth": 0,
+   "spawned_by_subagents": 0,
+   "completed": 0,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 4,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "**Root cause:** the config key `EXPORT_TIMEOUT` was changed from `30` (an integer) to `'30s'` (a string with a unit suffix). The export code parses it with `int()`, which can't handle `'30s'`.\n\n**Timeline** (all from `logs/app.log`):\n- **11:45:02,044**: `[config] reload applied: EXPORT_TIMEOUT='30s' (was 30)`. This is a hot reload, so no restart was needed and the bad value took effect immediately.\n- **11:47:09,512**: first failure. `export job 8841 failed: ValueError: invalid literal for int() with base 10: '30s'` on worker-3.\n\n**First failure timestamp: 2025-03-14 11:47:09,512.**\n\n**What followed:**\n- Export jobs 8842, 8843, 8844 and 8845 failed with the same error.\n- At 12:20:11, worker-3 was marked unhealthy after 4 consecutive failures.\n- Downstream effects:\n  - 11:58: the downstream sync gave up on export batch 77.\n  - 12:31: the refunds report couldn't get its export snapshot.\n  - 12:50: the export queue reached depth 58 and on-call was alerted.\n\n**Date mismatch:** the log is dated 2025-03-14 (the last entry is 13:29), but today is 2026-11-30. So this log isn't from \"yesterday\". It may be an old file or a stale copy. The pattern fits \"around midday\", but check that this is the log you meant.\n\n**To fix:** set `EXPORT_TIMEOUT` back to `30`, or make the parser accept unit suffixes. The failures are still going at the end of the log, and config polls report \"no change\", so the bad value hasn't been reverted there.\n\nI didn't find any export failures before the 11:45 reload. The unrelated warnings (`LEGACY_EXPORT_MODE` deprecated, slow query, cache reconnect, disk 81%, clock drift) came earlier and don't explain the failures.",
+  "ttft_ms": 3846,
+  "type": "result",
+  "duration_ms": 30041,
+  "uuid": "33c09c81-45a0-4504-844d-425cc563a104",
+  "ttft_stream_ms": 2533,
+  "time_to_request_ms": 1604,
+  "first_content_frame_ms": 2534,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 8,
+    "outputTokens": 1278,
+    "cacheReadInputTokens": 95599,
+    "cacheCreationInputTokens": 22471,
+    "webSearchRequests": 0,
+    "costUSD": 0.1122399,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 153,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 22471,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "credential_expires_at": "2026-12-27T04:34:57.352Z"
+ }
+}

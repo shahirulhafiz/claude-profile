@@ -1,0 +1,128 @@
+{
+ "id": "C-t3-r2",
+ "arm": "C",
+ "task": "t3",
+ "kind": "noisy log diagnosis",
+ "rep": 2,
+ "exit": 0,
+ "wall_s": 12.623,
+ "tool_calls": 2,
+ "tool_names": [
+  "Grep",
+  "Grep"
+ ],
+ "recoveries": 0,
+ "check": {
+  "task": "t3",
+  "pass": true,
+  "detail": "key=True value=True timestamp=True"
+ },
+ "result": {
+  "duration_api_ms": 8790,
+  "stop_reason": "end_turn",
+  "session_id": "938f6f85-6655-45fb-a000-27b636a3ce51",
+  "total_cost_usd": 0.1282241,
+  "usage": {
+   "input_tokens": 6,
+   "cache_creation_input_tokens": 27644,
+   "cache_read_input_tokens": 73261,
+   "output_tokens": 1031,
+   "output_tokens_details": {
+    "thinking_tokens": 172
+   },
+   "server_tool_use": {
+    "web_search_requests": 0,
+    "web_fetch_requests": 0
+   },
+   "service_tier": "standard",
+   "cache_creation": {
+    "ephemeral_1h_input_tokens": 27644,
+    "ephemeral_5m_input_tokens": 0
+   },
+   "inference_geo": "global",
+   "iterations": [],
+   "speed": "standard",
+   "fallback_credit": null
+  },
+  "modelUsage": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 6,
+    "outputTokens": 1031,
+    "cacheReadInputTokens": 73261,
+    "cacheCreationInputTokens": 27644,
+    "webSearchRequests": 0,
+    "costUSD": 0.1282241,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 172,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 27644,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "permission_denials": [],
+  "terminal_reason": "completed",
+  "fast_mode_state": "off",
+  "fast_mode_disabled_reason": "sdk_opt_in_required",
+  "subagent_stats": {
+   "spawned": 0,
+   "requested": {
+    "background": 0,
+    "foreground": 0,
+    "unset": 0
+   },
+   "started_in_background": 0,
+   "max_depth": 0,
+   "spawned_by_subagents": 0,
+   "completed": 0,
+   "failed": 0,
+   "killed": {
+    "parent": 0,
+    "user": 0,
+    "system": 0
+   },
+   "refused": {
+    "depth_limit": 0,
+    "concurrency_limit": 0,
+    "budget": 0
+   },
+   "by_type": {}
+  },
+  "safety_stops": 0,
+  "is_error": false,
+  "num_turns": 3,
+  "subtype": "success",
+  "api_error_status": null,
+  "result": "**Root cause:** config key `EXPORT_TIMEOUT` was set to the string `'30s'`. It was previously the integer `30`.\n\n- **Change:** `logs/app.log:1979`, `2025-03-14 11:45:02,044`: `reload applied: EXPORT_TIMEOUT='30s' (was 30)`.\n- **First failure:** `2025-03-14 11:47:09,512`, worker-3, export job 8841: `ValueError: invalid literal for int() with base 10: '30s'`.\n- **Failing code:** `timeout = int(settings[\"EXPORT_TIMEOUT\"])`. It fails on every export after the reload.\n\nThe errors continue through at least 13:10 (job 8845). Along the way, worker-3 was marked unhealthy at 12:20:11. The export queue reached depth 58 at 12:50:09, and on-call was alerted.\n\n**Fix:** set `EXPORT_TIMEOUT=30` (no unit) and reload config. Optionally, make the parser accept a `30s` suffix.\n\nThe log dates are 2025-03-14, while today is 2026-11-30. I assumed this is the incident you meant.",
+  "ttft_ms": 2575,
+  "type": "result",
+  "duration_ms": 9728,
+  "uuid": "e97bdd9f-380e-4b81-bde3-59618ac3c45b",
+  "ttft_stream_ms": 1314,
+  "time_to_request_ms": 578,
+  "first_content_frame_ms": 1314,
+  "queued_turn_count": 0,
+  "result_index": 0,
+  "model_usage_since_last_result": {
+   "claude-sonnet-5-5": {
+    "inputTokens": 6,
+    "outputTokens": 1031,
+    "cacheReadInputTokens": 73261,
+    "cacheCreationInputTokens": 27644,
+    "webSearchRequests": 0,
+    "costUSD": 0.1282241,
+    "contextWindow": 1000000,
+    "maxOutputTokens": 128000,
+    "thinkingTokens": 172,
+    "cacheCreationEphemeral5mInputTokens": 0,
+    "cacheCreationEphemeral1hInputTokens": 27644,
+    "canonicalModel": "claude-sonnet-5-5",
+    "provider": "firstParty",
+    "costBasis": "list"
+   }
+  },
+  "credential_expires_at": "2026-12-27T04:34:57.352Z"
+ }
+}

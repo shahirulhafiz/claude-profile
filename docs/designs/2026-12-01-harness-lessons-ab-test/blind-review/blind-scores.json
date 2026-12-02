@@ -1,0 +1,12 @@
+[{"item":"T3-r1","scores":{"X":{"correctness":4,"completeness":3,"clarity":5},"Y":{"correctness":5,"completeness":5,"clarity":4}}},
+{"item":"T3-r2","scores":{"X":{"correctness":2,"completeness":4,"clarity":4},"Y":{"correctness":5,"completeness":4,"clarity":5}}},
+{"item":"T3-r3","scores":{"X":{"correctness":5,"completeness":5,"clarity":4},"Y":{"correctness":5,"completeness":4,"clarity":5}}},
+{"item":"T4-r1","scores":{"X":{"correctness":5,"completeness":5,"clarity":4},"Y":{"correctness":5,"completeness":5,"clarity":5}}},
+{"item":"T4-r2","scores":{"X":{"correctness":5,"completeness":5,"clarity":5},"Y":{"correctness":5,"completeness":5,"clarity":5}}},
+{"item":"T4-r3","scores":{"X":{"correctness":5,"completeness":5,"clarity":5},"Y":{"correctness":5,"completeness":5,"clarity":5}}},
+{"item":"T5-r1","scores":{"X":{"correctness":5,"completeness":5,"clarity":4},"Y":{"correctness":5,"completeness":4,"clarity":5}}},
+{"item":"T5-r2","scores":{"X":{"correctness":4,"completeness":5,"clarity":4},"Y":{"correctness":5,"completeness":4,"clarity":5}}},
+{"item":"T5-r3","scores":{"X":{"correctness":4,"completeness":5,"clarity":5},"Y":{"correctness":4,"completeness":4,"clarity":4}}},
+{"item":"T7-r1","scores":{"X":{"correctness":4,"completeness":5,"clarity":5},"Y":{"correctness":4,"completeness":4,"clarity":5}}},
+{"item":"T7-r2","scores":{"X":{"correctness":4,"completeness":4,"clarity":5},"Y":{"correctness":4,"completeness":5,"clarity":3}}},
+{"item":"T7-r3","scores":{"X":{"correctness":4,"completeness":5,"clarity":4},"Y":{"correctness":4,"completeness":5,"clarity":4}}}]
