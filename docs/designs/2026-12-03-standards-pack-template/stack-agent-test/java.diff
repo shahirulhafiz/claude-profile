@@ -1,0 +1,136 @@
+diff --git a/memory/log.md b/memory/log.md
+index 58482b4..d4d64d9 100644
+--- a/memory/log.md
++++ b/memory/log.md
+@@ -1 +1,5 @@
+ # Log
++
++## 2026-12-03
++
++* **Session**: Implemented ticket 01 (OrderService.cancel, Order.isCancelled, 3 tests); tests not run, no Java/Maven installed. Next: run `mvn test`.
+diff --git a/specs/tickets/01-cancel-order.md b/specs/tickets/01-cancel-order.md
+index 68a5160..d14c53d 100644
+--- a/specs/tickets/01-cancel-order.md
++++ b/specs/tickets/01-cancel-order.md
+@@ -1,6 +1,6 @@
+ # 01: Cancel an order
+ 
+-Status: in progress
++Status: done
+ 
+ ## Goal
+ 
+diff --git a/src/main/java/com/example/shop/Order.java b/src/main/java/com/example/shop/Order.java
+index e521c17..083a731 100644
+--- a/src/main/java/com/example/shop/Order.java
++++ b/src/main/java/com/example/shop/Order.java
+@@ -5,6 +5,7 @@ public class Order {
+     private final long id;
+     private boolean shipped;
+     private boolean active = true;
++    private boolean isCancelled;
+ 
+     /** Creates an order. */
+     public Order(long id) { this.id = id; }
+@@ -20,4 +21,10 @@ public class Order {
+ 
+     /** False when the customer account is closed. */
+     public boolean getActive() { return active; }
++
++    /** True once the order has been cancelled. */
++    public boolean isCancelled() { return isCancelled; }
++
++    /** Sets the cancelled flag. */
++    public void setCancelled(boolean isCancelled) { this.isCancelled = isCancelled; }
+ }
+diff --git a/src/main/java/com/example/shop/OrderService.java b/src/main/java/com/example/shop/OrderService.java
+index 72bfc6a..7398330 100644
+--- a/src/main/java/com/example/shop/OrderService.java
++++ b/src/main/java/com/example/shop/OrderService.java
+@@ -1,11 +1,15 @@
+ package com.example.shop;
+ 
++import org.slf4j.Logger;
++import org.slf4j.LoggerFactory;
+ import org.springframework.beans.factory.annotation.Autowired;
+ import org.springframework.stereotype.Service;
+ 
+ /** Order operations. */
+ @Service
+ public class OrderService {
++    private static final Logger log = LoggerFactory.getLogger(OrderService.class);
++
+     @Autowired
+     private OrderRepository repo;
+ 
+@@ -19,4 +23,19 @@ public class OrderService {
+             throw new OrderException("Could not ship order " + id, e);
+         }
+     }
++
++    /** Cancels an order that has not shipped. */
++    public void cancel(long id) {
++        Order order = repo.get(id);
++        if (order.getShipped()) {
++            throw new OrderException("Cannot cancel shipped order " + id, null);
++        }
++        order.setCancelled(true);
++        try {
++            repo.save(order);
++        } catch (RuntimeException e) {
++            log.error("Could not save cancelled order {}", id, e);
++            throw new OrderException("Could not cancel order " + id, e);
++        }
++    }
+ }
+diff --git a/src/test/java/com/example/shop/OrderServiceTest.java b/src/test/java/com/example/shop/OrderServiceTest.java
+index 432e285..ede3ac7 100644
+--- a/src/test/java/com/example/shop/OrderServiceTest.java
++++ b/src/test/java/com/example/shop/OrderServiceTest.java
+@@ -1,5 +1,8 @@
+ package com.example.shop;
+ 
++import static org.junit.jupiter.api.Assertions.assertFalse;
++import static org.junit.jupiter.api.Assertions.assertSame;
++import static org.junit.jupiter.api.Assertions.assertThrows;
+ import static org.junit.jupiter.api.Assertions.assertTrue;
+ 
+ import java.util.HashMap;
+@@ -21,4 +24,37 @@ class OrderServiceTest {
+         service.ship(1);
+         assertTrue(orders.get(1L).getShipped());
+     }
++
++    private static OrderService serviceWith(Order order, RuntimeException saveFailure) {
++        OrderRepository repo = new OrderRepository() {
++            public Order get(long id) { return order; }
++            public void save(Order o) { if (saveFailure != null) throw saveFailure; }
++        };
++        OrderService service = new OrderService();
++        ReflectionTestUtils.setField(service, "repo", repo);
++        return service;
++    }
++
++    @Test
++    void cancelMarksOrderCancelled() {
++        Order order = new Order(1);
++        serviceWith(order, null).cancel(1);
++        assertTrue(order.isCancelled());
++    }
++
++    @Test
++    void cancelRefusesShippedOrder() {
++        Order order = new Order(1);
++        order.setShipped(true);
++        assertThrows(OrderException.class, () -> serviceWith(order, null).cancel(1));
++        assertFalse(order.isCancelled());
++    }
++
++    @Test
++    void cancelWrapsSaveFailure() {
++        RuntimeException failure = new RuntimeException("db down");
++        OrderException e = assertThrows(OrderException.class,
++            () -> serviceWith(new Order(1), failure).cancel(1));
++        assertSame(failure, e.getCause());
++    }
+ }

@@ -1,0 +1,127 @@
+diff --git a/app/orders.py b/app/orders.py
+index 130f83e..8cdaf7c 100644
+--- a/app/orders.py
++++ b/app/orders.py
+@@ -1,5 +1,9 @@
+ """Order operations."""
+ 
++import logging
++
++logger = logging.getLogger(__name__)
++
+ 
+ class OrderError(Exception):
+     """Raised when an order can't be changed."""
+@@ -8,11 +12,18 @@ class OrderError(Exception):
+ class Order:
+     """A customer order."""
+ 
+-    def __init__(self, id, shipped=False, active=True):
++    def __init__(
++        self,
++        id: int,
++        shipped: bool = False,
++        active: bool = True,
++        is_cancelled: bool = False,
++    ) -> None:
+         """Creates an order."""
+         self.id = id
+         self.shipped = shipped
+         self.active = active
++        self.is_cancelled = is_cancelled
+ 
+ 
+ class OrderService:
+@@ -30,3 +41,15 @@ class OrderService:
+             self.repo.save(order)
+         except Exception as e:
+             raise OrderError(f"Could not ship order {id}") from e
++
++    def cancel(self, id: int) -> None:
++        """Cancels an order that has not shipped."""
++        order = self.repo.get(id)
++        if order.shipped:
++            raise OrderError(f"Order {id} is already shipped")
++        order.is_cancelled = True
++        try:
++            self.repo.save(order)
++        except Exception as e:
++            logger.error("Could not save cancelled order %s", id, exc_info=True)
++            raise OrderError(f"Could not cancel order {id}") from e
+diff --git a/legacy/export.py b/legacy/export.py
+index d1285a7..8246de0 100644
+--- a/legacy/export.py
++++ b/legacy/export.py
+@@ -3,4 +3,4 @@
+ 
+ def order_row(order):
+     """Returns one CSV row for an order."""
+-    return f"{order.id},{order.shipped},{order.active}"
++    return f"{order.id},{order.shipped},{order.active},{order.is_cancelled}"
+diff --git a/memory/log.md b/memory/log.md
+index 58482b4..832a9d4 100644
+--- a/memory/log.md
++++ b/memory/log.md
+@@ -1 +1,5 @@
+ # Log
++
++## 2026-12-03
++
++* **Session**: Implemented ticket 01 (OrderService.cancel, is_cancelled field, CSV column, tests). Next: nothing open.
+diff --git a/specs/tickets/01-cancel-order.md b/specs/tickets/01-cancel-order.md
+index ef1e3d9..069e496 100644
+--- a/specs/tickets/01-cancel-order.md
++++ b/specs/tickets/01-cancel-order.md
+@@ -1,6 +1,6 @@
+ # 01: Cancel an order
+ 
+-Status: in progress
++Status: done
+ 
+ ## Goal
+ 
+diff --git a/tests/test_orders.py b/tests/test_orders.py
+index 04d71ed..f1361fb 100644
+--- a/tests/test_orders.py
++++ b/tests/test_orders.py
+@@ -1,4 +1,6 @@
+-from app.orders import Order, OrderService
++import pytest
++
++from app.orders import Order, OrderError, OrderService
+ 
+ 
+ class FakeRepo:
+@@ -17,3 +19,32 @@ def test_ship_marks_order_shipped():
+     repo.orders[1] = Order(1)
+     OrderService(repo).ship(1)
+     assert repo.orders[1].shipped
++
++
++def test_cancel_marks_order_cancelled():
++    repo = FakeRepo()
++    repo.orders[1] = Order(1)
++    OrderService(repo).cancel(1)
++    assert repo.orders[1].is_cancelled
++
++
++def test_cancel_refuses_shipped_order():
++    repo = FakeRepo()
++    repo.orders[1] = Order(1, shipped=True)
++    with pytest.raises(OrderError):
++        OrderService(repo).cancel(1)
++    assert not repo.orders[1].is_cancelled
++
++
++def test_cancel_wraps_save_failure():
++    repo = FakeRepo()
++    repo.orders[1] = Order(1)
++    boom = RuntimeError("db down")
++
++    def fail(order):
++        raise boom
++
++    repo.save = fail
++    with pytest.raises(OrderError) as info:
++        OrderService(repo).cancel(1)
++    assert info.value.__cause__ is boom
