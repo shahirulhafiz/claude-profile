@@ -139,7 +139,7 @@ The smaller panel uses fewer reviewers than the plugin's own lists. It comes fro
 
 Without the plugin, the route stops every request for a change and says the plugin is not installed. See [Set up a machine](#set-up-a-machine).
 
-For a worked example of the full design route, see the [Standards Pack](#standards-pack-designed-not-built-yet): its brief, both review rounds, every decision and the approved spec are in [docs/designs/2026-12-03-code-standards/](docs/designs/2026-12-03-code-standards/).
+For a worked example of the full design route, see the [Standards Pack](#standards-pack-designed-not-built-yet): its brief, both review rounds, every decision and the approved spec are in [docs/designs/2026-12-03-standards-pack-template/](docs/designs/2026-12-03-standards-pack-template/).
 
 ### The scaffold
 
@@ -348,87 +348,42 @@ Paste the latest version of the same prompt again to update a machine.
 
 ## Standards Pack (designed, not built yet)
 
-The Standards Pack gives a .NET project the department code standard in one command. After that, developers and agents (Claude Code or Hermes) work to the same written rules. When something breaks a rule, a check names it by rule ID and `file:line:column`, for example `STD-NAME src/Orders/OrderService.cs:41:17`.
+The Standards Pack lets a team write down how it codes and how it works (branching, review, testing, CI, deploy), so that people and agents (Claude Code or Hermes) follow the same rules. It works for any stack. It is optional, both when you install the profile and in each project.
 
-**Status, 2026-12-03:** the design is approved. Nothing below exists in `profile/` yet, and none of the commands below works yet. The spec's .NET behaviour claims are unverified until the Phase 1 experiments run. The spec is [design_draft.md](docs/designs/2026-12-03-code-standards/design_draft.md).
+**Status, 2026-12-03:** the design is approved. Nothing below exists in `profile/` yet, and none of the commands below works yet. The spec is [design_draft.md](docs/designs/2026-12-03-standards-pack-template/design_draft.md). It replaces an earlier .NET-only design ([2026-12-03-code-standards](docs/designs/2026-12-03-code-standards/design_draft.md)), which was approved but never built and is now marked Superseded.
 
 ### Where it is in the route
 
-It went through the [full design route](#routing-changes) and is now waiting for the build route.
-
 | Step | State |
 | --- | --- |
-| Brief ([concepts_brief.md](docs/designs/2026-12-03-code-standards/concepts_brief.md)) | Approved |
-| Spec, two rounds of cold review | Done; every finding resolved ([goldfish_review_report.md](docs/designs/2026-12-03-code-standards/goldfish_review_report.md)) |
+| Brief ([concepts_brief.md](docs/designs/2026-12-03-standards-pack-template/concepts_brief.md)) | Approved 2026-12-03 |
+| Spec, two rounds of cold review | Done; every finding fixed or decided by the user ([goldfish_review_report.md](docs/designs/2026-12-03-standards-pack-template/goldfish_review_report.md)). The round 2 fixes were not reviewed again (two rounds at most). |
 | Your approval of the spec | Given 2026-12-03 |
-| Build, Phase 1: experiments E1 to E4 | Not started. Needs a Windows machine with .NET SDK 10.0.1xx and Visual Studio. The department lead must also confirm the rule list before it starts. `dotnet` is not installed on the machine the design was written on. |
-| Build, Phase 2: the Node side (the add command, the scaffold pointer, the rules) | Not started |
-| Build, Phase 3: the check and the bite proof | Not started |
-| Build, Phase 4: this README and the setup prompt | Not started. The spec adds a "Code standards" section under "How it works" and the commands to "Day-to-day commands"; it does not say what happens to this section. |
+| Build, in three phases (scripts, then template and skill, then setup prompt and README) | Not started |
 
-To continue it, ask Claude in a new session to build the approved Standards Pack spec. The build route starts with Phase 1.
+To continue it, ask Claude in a new session to build the approved Standards Pack spec.
 
-### What a project gets
+### How it will work
 
-A `standards/` folder with four parts:
+1. **This repository ships the pack blank.** It has headings and the reading rules, and no team content. It is public, so a team never fills it here.
+2. **A team makes a private copy of the profile and fills the pack there.** GitHub keeps a fork of a public repository public, so the copy is a new private repository with this one as `upstream`. One person asks Claude to set up the team standard, and the `standards` skill interviews them, one question at a time. Each answer becomes a rule with an ID such as `STD-ERR-002`, marked `Status: decided` (with who decided it and when) or `Status: open` ("not sure yet"). Stack-specific rules go in their own file per stack.
+3. **The team's setup prompt carries it.** `node build-prompt.mjs` adds the pack to the copy's `SETUP-PROMPT.md` only when at least one rule is decided. Setup shows the version, stacks and rule counts, and installs it to `~/.claude/standards/` only if you say yes.
+4. **A project opts in.** Ask Claude to add the team standard to the project. It runs `project-scaffold.mjs --add-standards <stacks> <folder>`, which copies the shared file and the project's stacks into `standards/` (never overwriting a file), creates `standards/waivers.md`, and adds one line to the shared rules block in `CLAUDE.md` and `.hermes.md`. This is the one place the scaffold edits an existing `.hermes.md`, and only inside that block. Commit `standards/`, so CI, reviewers and people without the profile see the same rules.
 
-1. **Standards docs** (`standards/*.md`): the rules in plain words, each with an ID such as `STD-NAME-003`. They are the source of truth for people and agents.
-2. **A .NET pack** (`standards/dotnet/`): a global analyzer config that sets each rule to `error`, and a props file that switches on code style checks in the build. So `dotnet build` itself fails on a broken rule.
-3. **The check** (`standards/check.ps1`): builds the code, prints each problem as rule ID plus `file:line:column`, reports a switched-off gate or an unlisted waiver, and never reports a pass when it did not run.
-4. **A pointer** in the project rules block that both Claude Code and Hermes read: follow `standards/`, and run the full check before calling work done. Standards win over the code: code that breaks a rule is a violation, not proof that the rule is out of date.
+### What agents do with it
 
-The add command also writes `Directory.Build.props` (one import line) and `global.json` (SDK `10.0.100`, latest patch) when the project has none. It never overwrites a file; for an existing one, it prints the line to add.
+- A **decided** rule wins over the existing code: new code follows it, and the agent names existing code that breaks it. This is the one exception to "follow the app", written into the global rules, the project's rules line and `/sweep`.
+- An **open** rule, or anything the standard doesn't cover: follow the existing code, as before.
+- A line in `standards/waivers.md` (`<rule ID> | <scope> | <reason> | <YYYY-MM-DD>`) lifts one rule for one place.
+- When a stack file names a check command, the agent runs it before calling work done and reports what it printed. A check that is empty, missing or failed to run is "not verified", never a pass.
 
-v1 covers IDE code-style rules only: naming, formatting, unused `using` directives, braces, `var`, file-scoped namespaces and explicit access modifiers. Code quality (CA) rules come later. Windows only.
+### When the standard changes
 
-### How to set it up (once built)
+A generated `pack.lock` records a version for each file. When a project's copy falls behind the installed pack, the session briefing names the files that changed. `project-scaffold.mjs --diff-standards <folder>` shows the differences and writes nothing. A person copies the update in by hand.
 
-1. **On each machine:** paste the latest [SETUP-PROMPT.md](SETUP-PROMPT.md) into Claude Code, as in [Set up a machine](#set-up-a-machine). It will install `project-standards.mjs` and the check. You also need the .NET SDK 10.0.1xx.
-2. **In each .NET project**, from the solution folder:
+### Keeping a filled standard private
 
-   ```powershell
-   node ~/.claude/scripts/project-standards.mjs add dotnet .
-   ```
-
-3. Paste any line the command prints into the file it names (an import into an existing `Directory.Build.props`, an `sdk` block into an existing `global.json`, or the pointer into the shared block of both `CLAUDE.md` and `.hermes.md`).
-4. Let the formatter fix what it can:
-
-   ```powershell
-   dotnet format
-   ```
-
-5. Run the check:
-
-   ```powershell
-   powershell -NoProfile -ExecutionPolicy Bypass -File standards/check.ps1
-   ```
-
-6. Commit `standards/`, `Directory.Build.props` and `global.json`.
-
-### Walkthrough
-
-**A new project.** You run the add command, `dotnet format` and the check. The check prints `RESULT: PASS ...` and exits 0. Whatever the formatter could not fix is listed by rule ID and `file:line`, and you fix it by hand.
-
-**An existing project with a backlog.** The first check lists every violation (exit 1). For a rule with too many hits to fix now, you lower it to `suggestion` in your own `.editorconfig` and add a waiver line with today's count as the maximum:
-
-```text
-STD-NAME | .editorconfig#[*.cs] | adoption backlog | 2026-12-03 | max=214
-```
-
-The next run passes and prints `WAIVED STD-NAME 214 hits (max=214)`. That maximum is a ratchet: if the count rises, the run fails with `STD-RATCHET`; if it falls, the check tells you the new, lower maximum to write down. Every waiver that lowers a rule to `suggestion` or `warning` must carry `max=`. One that switches a rule off (`none` or `silent`) cannot carry it, because the hits are hidden and could not be counted.
-
-**A deviation nobody listed.** Someone lowers a rule in `.editorconfig`, or sets `EnforceCodeStyleInBuild` to `false` in a project file, without a waiver. `dotnet build` now passes, but the check does not. It prints `STD-WAIVER-MISSING` with the file, followed by the waiver line to paste if the change was intended, or `STD-GATE-OFF` with the project, which has no waiver: the gate has to go back on. Either way it exits 1. A small canary project, built on every run, catches a rule switched off for the whole repository even when someone added a waiver for it.
-
-**An agent finishes a change.** While working, the agent may run the check with `-Changed` (only the projects that changed) or `-Project`. A scoped pass exits 3, not 0, and its result line says `(scope: ...)`. So the agent cannot report it as done. Before calling the work done, it runs the full check, with no parameters. On exit 1 it fixes each named violation, or reports the rule ID and `file:line` to you. It does not change the standard to match the code.
-
-**The check cannot run.** If the SDK is missing or the code does not compile, the check prints `NOT RUN: <reason>` and exits 2. It never prints a pass in that case. A project that fails only because a library it references breaks the rules is reported as `BLOCKED` (exit 1).
-
-| Exit code | Meaning |
-| --- | --- |
-| 0 | Full check passed |
-| 1 | Violations, a switched-off gate, an unlisted waiver, a ratchet breach, or `BLOCKED` |
-| 2 | Not run (`NOT RUN: <reason>`) |
-| 3 | Scoped check passed; not a full pass |
+The interview stops and asks if the repository is public, or if it can't tell (any remote not on GitHub counts as "can't tell"). The build refuses a filled pack in a clone of this public repository. A pull-request check here fails any pull request that adds a filled pack. That stops the merge, but not the exposure, because the fork behind such a pull request is already public. **If you contribute back to this repository, leave `profile/standards/` out of your pull request.**
 
 ## What else is possible
 
@@ -544,7 +499,7 @@ One thing noticed and left as it is: a dream started inside a session also reads
 | `profile/commands/design.md` | `~/.claude/commands/` | The full design route: spec, review, approval. |
 | `profile/commands/build.md` | `~/.claude/commands/` | The build route: builds an approved spec, tests and reviews it. |
 | `build-prompt.mjs` | stays here | Rebuilds `SETUP-PROMPT.md` from `profile/`. |
-| `docs/designs/` | stays here | The approved checklist for each change, with what its reviews found. The newest is `2026-12-03-code-standards/`, the approved Standards Pack spec (not built yet); earlier ones carry a date in their name, except `egm_lite_checklist.md` and `egm_lite_alternatives.md`. |
+| `docs/designs/` | stays here | The approved checklist for each change, with what its reviews found. The newest is `2026-12-03-standards-pack-template/`, the approved Standards Pack spec (not built yet), which supersedes `2026-12-03-code-standards/`; earlier ones carry a date in their name, except `egm_lite_checklist.md` and `egm_lite_alternatives.md`. |
 
 The Elephant-Goldfish plugin is not in this table: the setup prompt installs it from GitHub, and no copy is kept here.
 

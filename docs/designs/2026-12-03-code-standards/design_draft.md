@@ -1,7 +1,7 @@
 # Standards Pack: department code standards
 
 * **Author:** Shahirul Hafiz sapri
-* **Status:** Approved by the user on 2026-12-03 (round 1 and round 2 review fixes applied; D5 to D8 and U1 to U3 decided by the user on 2026-12-03, D7 approved at the gate; Q1 to Q3, the department content, decided by the user on 2026-12-03). Experiments E1 to E4 are still unrun; they and the department lead's rule-list confirmation are the Phase 1 entry gate.
+* **Status:** Superseded on 2026-12-03 by [the blank, stack-agnostic Standards Pack](../2026-12-03-standards-pack-template/design_draft.md). It was approved on 2026-12-03 but never built; the user replaced it with a template that works for any stack. Kept as history.
 * **Date:** 2026-12-03
 * **Brief:** [concepts_brief.md](./concepts_brief.md) (approved; decisions D1 to D4 are the user's)
 * **Starting commit:** `71264a0` (every `file:line` citation in this document is at this commit)
