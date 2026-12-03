@@ -5,13 +5,18 @@
 // It prints:  the latest entries of memory/log.md, tickets marked "in progress", the last commits,
 // a warning when the shared rules in CLAUDE.md and .hermes.md differ (project-scaffold.mjs --check-rules),
 // dream proposals waiting for a yes, and a DREAM DUE line when enough new sessions have piled up.
+// In a project that has the team standard (standards/standards.md and standards/pack.lock) it also
+// compares standards/pack.lock with the installed ~/.claude/standards/pack.lock and prints "Standards:"
+// lines: behind (installed files changed after the project's copy), project newer than this machine,
+// a file edited in the project, or a pack.lock that can't be read. Nothing when up to date, when the
+// pack is not installed, or when the project has no team standard.
 // It only reads. It prints nothing in a folder without memory/index.md (not a set-up project).
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { dreamDir, readState, sessionsSince } from './session-digest.mjs';
+import { dreamDir, readState, sessionsSince, hashPackText, readPackLock, installedPack, hasTeamStandard } from './session-digest.mjs';
 
 const DREAM_MIN_HOURS = Number(process.env.DREAM_MIN_HOURS ?? 24);
 const DREAM_MIN_SESSIONS = Number(process.env.DREAM_MIN_SESSIONS ?? 3);
@@ -61,6 +66,45 @@ function rulesDrift(dir) {
   } catch { return ''; }
 }
 
+// The drift lines for the team standard (Standards Pack): the project's standards/pack.lock against
+// the installed one. Returns an array of lines, empty for nothing. It only reads.
+function standardsDrift(dir) {
+  try {
+    if (!hasTeamStandard(dir)) return [];
+    const installed = installedPack();
+    if (!installed) return [];
+    const sdir = path.join(dir, 'standards');
+    const lock = readPackLock(path.join(sdir, 'pack.lock'));
+    if (!lock || typeof lock !== 'object') {
+      return ["Standards: standards/pack.lock can't be read, so this project's copy can't be compared with the team standard. Tell the user once; they can check the copy with --diff-standards and copy pack.lock from the installed pack."];
+    }
+    const lines = [];
+    const scaffold = fileURLToPath(new URL('./project-scaffold.mjs', import.meta.url));
+    // Files in the project's lock that the project really has and the installed pack still lists.
+    // Others (not copied, or a stack the team removed) are skipped.
+    const mine = Object.keys(lock.files).filter((f) => installed.files[f] && fs.existsSync(path.join(sdir, f)));
+
+    if (lock.version < installed.version) {
+      const changed = mine
+        .filter((f) => installed.files[f] && installed.files[f].changedIn > lock.files[f].changedIn)
+        .sort();
+      if (changed.length) {
+        lines.push(`Standards: this project's copy is version ${lock.version}; the installed team standard is version ${installed.version}. Changed since then: ${changed.map((f) => `${f} (version ${installed.files[f].changedIn})`).join(', ')}. Tell the user once; they copy those files and standards/pack.lock into standards/ by hand, and can see the changes with: node "${scaffold}" --diff-standards "${dir}". standards/waivers.md stays as it is.`);
+      }
+    } else if (lock.version > installed.version) {
+      lines.push(`Standards: this project's copy is version ${lock.version}; this machine has version ${installed.version}. The team's setup prompt is newer; re-run it to update this machine.`);
+    }
+
+    for (const f of mine.sort()) {
+      const hash = hashPackText(fs.readFileSync(path.join(sdir, f), 'utf8'));
+      if (hash !== lock.files[f].sha256) {
+        lines.push(`Standards: standards/${f} no longer matches standards/pack.lock, so it was edited in this project. Tell the user once; changes to the team standard go to the team's profile, not here.`);
+      }
+    }
+    return lines;
+  } catch { return []; }
+}
+
 function main() {
   let input = {};
   try { input = JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch { /* no stdin */ }
@@ -81,6 +125,8 @@ function main() {
 
   const drift = rulesDrift(dir);
   if (drift) out.push('', drift);
+
+  for (const line of standardsDrift(dir)) out.push('', line);
 
   const dd = dreamDir(dir);
   const pending = path.join(dd, 'PENDING.md');

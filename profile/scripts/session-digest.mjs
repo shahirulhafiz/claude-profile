@@ -11,6 +11,7 @@
 //   PENDING.md   proposals written by the dream, waiting for the user's yes
 // --mark records "a dream ran now" in state.json. Use it after the proposals are written.
 
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -20,6 +21,48 @@ export const claudeDir = path.join(os.homedir(), '.claude');
 export const projectKey = (dir) => path.resolve(dir).replace(/[^a-zA-Z0-9]/g, '-');
 export const transcriptDir = (dir) => path.join(claudeDir, 'projects', projectKey(dir));
 export const dreamDir = (dir) => path.join(claudeDir, 'dream', projectKey(dir));
+
+// Standards Pack helpers, shared by project-scaffold.mjs (--add-standards, --diff-standards),
+// session-brief.mjs (the drift lines) and build-prompt.mjs (pack.lock). One source for the
+// version line and the hash.
+export const packDir = () => path.join(claudeDir, 'standards');
+
+export function readPackVersion(text) {
+  const m = /^Pack version:\s*(\d+)\s*$/m.exec(String(text).replace(/\r\n/g, '\n'));
+  return m ? Number(m[1]) : null;
+}
+
+// Hash of a pack file with CRLF folded to LF and the "Pack version:" and "Updated:" lines left
+// out, so raising the version alone is not a change.
+export function hashPackText(text) {
+  const body = String(text).replace(/\r\n/g, '\n').split('\n')
+    .filter((line) => !/^(Pack version|Updated):/.test(line)).join('\n').trimEnd();
+  return crypto.createHash('sha256').update(body, 'utf8').digest('hex');
+}
+
+// undefined: no such file. null: the file exists but doesn't parse or has the wrong shape.
+// Otherwise { version, files: { "<path>": { sha256, changedIn } } }.
+export function readPackLock(file) {
+  let text;
+  try { text = fs.readFileSync(file, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return undefined; return null; }
+  let lock;
+  try { lock = JSON.parse(text); } catch { return null; }
+  const isInt = (n) => Number.isInteger(n) && n >= 0;
+  if (!lock || typeof lock !== 'object' || Array.isArray(lock) || !isInt(lock.version)) return null;
+  if (!lock.files || typeof lock.files !== 'object' || Array.isArray(lock.files)) return null;
+  for (const entry of Object.values(lock.files)) {
+    if (!entry || typeof entry !== 'object' || typeof entry.sha256 !== 'string' || !isInt(entry.changedIn)) return null;
+  }
+  return lock;
+}
+
+export function installedPack() {
+  const lock = readPackLock(path.join(packDir(), 'pack.lock'));
+  return lock && typeof lock === 'object' ? lock : null;
+}
+
+export const hasTeamStandard = (dir) =>
+  fs.existsSync(path.join(dir, 'standards', 'standards.md')) && fs.existsSync(path.join(dir, 'standards', 'pack.lock'));
 
 export function readState(dir) {
   try { return JSON.parse(fs.readFileSync(path.join(dreamDir(dir), 'state.json'), 'utf8')); } catch { return {}; }

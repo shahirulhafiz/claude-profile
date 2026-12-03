@@ -444,7 +444,8 @@ This is the one place where the scaffold edits an existing `.hermes.md`, and onl
 The briefing compares the project's `standards/pack.lock` with the installed `pack.lock`. It runs only in a set-up project (a folder without `memory/index.md` keeps the early return at `:68`), and its lines come after the rules-sync warning. It prints nothing when the project doesn't have the team standard, when the pack is not installed, or when the project's files are up to date. Entries for files the project doesn't have are ignored, so a person can copy the installed `pack.lock` whole. A project file with no entry in the installed lock (a stack the team removed) is skipped.
 
 - **Behind.** Some of the project's files changed in the installed pack after the project's copy:
-  `Standards: this project's copy is version N; the installed team standard is version M. Changed since then: stacks/python.md (version M), standards.md (version K). Tell the user once; they copy those files and standards/pack.lock into standards/ by hand, and can see the changes with: node <CLAUDE>/scripts/project-scaffold.mjs --diff-standards <folder>. standards/waivers.md stays as it is.`
+  `Standards: this project's copy is version N; the installed team standard is version M. Changed since then: stacks/python.md (version M), standards.md (version K). Tell the user once; they copy those files and standards/pack.lock into standards/ by hand, and can see the changes with: node "<CLAUDE>/scripts/project-scaffold.mjs" --diff-standards "<folder>". standards/waivers.md stays as it is.`
+  `<CLAUDE>` and `<folder>` are printed as the real paths, in quotes so that a path with spaces still works as one argument.
 - **Project newer than the machine:**
   `Standards: this project's copy is version N; this machine has version M. The team's setup prompt is newer; re-run it to update this machine.`
 - **Edited locally.** A project file whose hash no longer matches its own lock entry:

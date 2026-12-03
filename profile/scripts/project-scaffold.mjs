@@ -3,7 +3,7 @@
 // and .hermes.md, sharing one block that must stay identical), specs/, an OKF memory/ folder,
 // and an archive/ folder that agents must not read.
 //
-// Three ways to run:
+// Five ways to run:
 //   1. As a SessionStart hook (no arguments): reads the hook JSON on stdin, takes its "cwd",
 //      and scaffolds it only if it looks like a project root (see isProjectRoot).
 //   2. By hand: node project-scaffold.mjs [--update-claude-md] <folder> [<folder> ...]
@@ -12,8 +12,17 @@
 //   3. node project-scaffold.mjs --check-rules <folder>
 //      Only reads. Prints one warning line when the shared block in CLAUDE.md and .hermes.md
 //      differs; prints nothing otherwise. session-brief.mjs uses this.
+//   4. node project-scaffold.mjs --add-standards <stacks> <folder>
+//      Adds the installed team standard (Standards Pack, in ~/.claude/standards/) to a project:
+//      copies standards.md, the named stack files (comma-separated, or "none") and pack.lock into
+//      <folder>/standards/, creates waivers.md, and adds one line to the shared rules block of
+//      CLAUDE.md and .hermes.md. Exits 1 on bad arguments, a pack that is not installed, or a
+//      standards/ folder that belongs to the project. Never run by the hook.
+//   5. node project-scaffold.mjs --diff-standards <folder>
+//      Only reads. Prints what copying the installed team standard by hand would change.
 //
-// It only creates what is missing. It never overwrites a file. An existing .hermes.md is never edited.
+// It only creates what is missing. It never overwrites a file. An existing .hermes.md is edited
+// only by --add-standards, and only inside the shared block.
 // Opt out for one project: create an empty file .claude/no-scaffold in it.
 
 import fs from 'node:fs';
@@ -27,6 +36,18 @@ const today = new Date().toISOString().slice(0, 10);
 const SHARED_OPEN = '<!-- project-rules:shared -->';
 const SHARED_CLOSE = '<!-- /project-rules:shared -->';
 const DRIFT_WARNING = 'Project rules out of sync: the shared block in CLAUDE.md and .hermes.md differs. Ask the user which version is right, then make both the same.';
+
+// The one line --add-standards inserts into the shared block of a project that opts in to the team standard.
+const STANDARDS_LINE = `- Exception to "follow the app": this project has \`standards/\`. Read \`standards/standards.md\` and the files in \`standards/stacks/\` before you write or review code, and follow its "How to read this standard" section: a rule marked \`Status: decided\` wins over the code unless \`standards/waivers.md\` waives it, an \`open\` rule falls back to the app, and a check that did not run is "not verified"; work whose check failed or is "not verified" is not done, and its ticket stays in progress.`;
+const WAIVERS_HEADER = `# Waivers
+
+One line per waiver: \`<rule ID> | <scope> | <reason> | <YYYY-MM-DD>\`. The scope is a file path, a folder ending in \`/\`, or \`*\` for the whole project. A waiver lifts one decided rule for the place it names.
+
+This file belongs to this project. It is not part of the team standard, and an update of the standard never replaces it.
+`;
+const FOLLOW_APP_RE = /^- If notes, plans or instructions disagree with the app/m;
+const ADD_USAGE = 'Usage: node project-scaffold.mjs --add-standards <stacks> <folder>   (<stacks>: comma-separated stack names, or none)';
+const DIFF_USAGE = 'Usage: node project-scaffold.mjs --diff-standards <folder>';
 
 const agentLine = {
   claude: '- Never read `archive/`. It holds outdated material that `/sweep` moved out of the way.',
@@ -269,8 +290,182 @@ function checkRules(dir) {
   if (a === null || b === null || a !== b) console.log(DRIFT_WARNING);
 }
 
-function main() {
+// ---- Standards Pack: --add-standards and --diff-standards ----
+
+const fail = (message) => { console.log(message); process.exitCode = 1; };
+const isDir = (p) => fs.existsSync(p) && fs.statSync(p).isDirectory();
+const lf = (text) => text.replace(/\r\n/g, '\n');
+
+// Inserts STANDARDS_LINE into the shared block of one rules file. Returns { edited } or { note }.
+function addStandardsLine(file) {
+  const label = path.basename(file);
+  if (!fs.existsSync(file)) return { note: `${label} not found; skipped` };
+  const text = fs.readFileSync(file, 'utf8');
+  const block = sharedBlock(text);
+  if (block === null) return { note: `${label} has no shared rules block; not edited. Paste this line into its shared block:\n${STANDARDS_LINE}` };
+  if (block.split('\n').includes(STANDARDS_LINE)) return { note: `${label} already has the standards line; left alone` };
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  const start = text.indexOf(SHARED_OPEN) + SHARED_OPEN.length;
+  const end = text.indexOf(SHARED_CLOSE);
+  const m = FOLLOW_APP_RE.exec(text.slice(start, end));
+  let out;
+  const lineEnd = m ? text.indexOf('\n', start + m.index) : -1;
+  if (m && lineEnd !== -1 && lineEnd < end) {
+    out =`${text.slice(0, lineEnd + 1)}${STANDARDS_LINE}${eol}${text.slice(lineEnd + 1)}`;
+  } else {
+    const lead = text.slice(0, end).endsWith('\n') ? '' : eol;
+    out = `${text.slice(0, end)}${lead}${STANDARDS_LINE}${eol}${text.slice(end)}`;
+  }
+  fs.writeFileSync(file, out, 'utf8');
+  return { edited: `${label} (standards line added to the shared block)` };
+}
+
+async function addStandards(args) {
+  const flags = args.filter((a) => a.startsWith('--'));
+  const pos = args.filter((a) => !a.startsWith('--'));
+  if (flags.length !== 1 || pos.length !== 2) return fail(ADD_USAGE);
+  const names = [...new Set(pos[0].split(',').map((s) => s.trim()))];
+  if (names.some((n) => !/^[a-z0-9-]+$/.test(n)) || (names.includes('none') && names.length > 1)) return fail(`Bad stack list "${pos[0]}". ${ADD_USAGE}`);
+  const stacks = names[0] === 'none' ? [] : names;
+  const dir = pos[1];
+  if (!isDir(dir)) return fail(`Not a folder: ${dir}. ${ADD_USAGE}`);
+
+  const { packDir, installedPack, readPackLock, hasTeamStandard } = await import('./session-digest.mjs');
+  // Step 1: the source.
+  const installed = installedPack();
+  if (!installed) return fail(`The team standard is not installed (no readable pack.lock in ${packDir()}). Nothing was written.`);
+  const wanted = ['standards.md', ...stacks.map((s) => `stacks/${s}.md`)];
+  const missing = wanted.filter((f) => !installed.files[f]);
+  if (missing.length) return fail(`The installed team standard has no entry for: ${missing.join(', ')}. Nothing was written.`);
+  const noSource = wanted.filter((f) => !fs.existsSync(path.join(packDir(), f)));
+  if (noSource.length) return fail(`The installed team standard lists ${noSource.join(', ')} but the file is missing in ${packDir()}. Nothing was written.`);
+
+  // Step 2: someone else's folder.
+  const sDir = path.join(dir, 'standards');
+  const have = hasTeamStandard(dir);
+  if (fs.existsSync(sDir) && !have) return fail(`${sDir} exists but is not a team standard copy (standards.md and pack.lock are not both there). It belongs to the project; nothing was written.`);
+
+  // Step 3: files.
+  const written = [];
+  const skipped = [];
+  const edited = [];
+  const copy = (f) => {
+    const dest = path.join(sDir, f);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(path.join(packDir(), f), dest, fs.constants.COPYFILE_EXCL);
+    written.push(`standards/${f}`);
+  };
+  const makeWaivers = () => {
+    const w = path.join(sDir, 'waivers.md');
+    if (fs.existsSync(w)) return;
+    fs.writeFileSync(w, WAIVERS_HEADER, { encoding: 'utf8', flag: 'wx' });
+    written.push('standards/waivers.md');
+  };
+  const lockPath = path.join(sDir, 'pack.lock');
+  if (!have) {
+    fs.mkdirSync(sDir, { recursive: true });
+    for (const f of wanted) copy(f);
+    const lock = { version: installed.version, files: {} };
+    for (const f of wanted) lock.files[f] = installed.files[f];
+    fs.writeFileSync(lockPath, JSON.stringify(lock, null, 2) + '\n', { encoding: 'utf8', flag: 'wx' });
+    written.push('standards/pack.lock');
+    makeWaivers();
+  } else {
+    const mine = readPackLock(lockPath);
+    if (mine && mine.version === installed.version) {
+      const added = [];
+      for (const f of wanted) {
+        if (fs.existsSync(path.join(sDir, f))) { skipped.push(`standards/${f} already there; left as it is`); continue; }
+        copy(f);
+        mine.files[f] = installed.files[f];
+        added.push(f);
+      }
+      if (added.length) {
+        fs.writeFileSync(lockPath, JSON.stringify(mine, null, 2) + '\n', 'utf8');
+        written.push(`standards/pack.lock (entries added: ${added.join(', ')})`);
+      }
+      makeWaivers();
+    } else {
+      skipped.push(`standards/ not changed: this project's copy is version ${mine ? mine.version : 'unreadable'}, the installed team standard is version ${installed.version}. Copy the update by hand (see --diff-standards).`);
+    }
+  }
+
+  // Step 4: the rules block.
+  for (const f of ['CLAUDE.md', '.hermes.md']) {
+    const r = addStandardsLine(path.join(dir, f));
+    if (r.edited) edited.push(r.edited); else skipped.push(r.note);
+  }
+
+  // Step 5: report.
+  const lines = [`Team standard in ${dir}:`];
+  if (written.length) lines.push(`  written: ${written.join(', ')}`);
+  if (edited.length) lines.push(`  edited: ${edited.join(', ')}`);
+  for (const s of skipped) lines.push(`  note: ${s}`);
+  const noCheck = stacks.filter((s) => !/^Check:[ \t]*\S/m.test(lf(fs.readFileSync(path.join(packDir(), `stacks/${s}.md`), 'utf8'))));
+  if (stacks.length === 0) lines.push('  note: with no stack file, the check is "not verified", so code tickets here will stay in progress until a person checks them.');
+  else if (noCheck.length) lines.push(`  note: stack ${noCheck.join(', ')} has no Check: command, so its check is "not verified" and code tickets there will stay in progress until a person checks them.`);
+  console.log(lines.join('\n'));
+  checkRules(dir);
+}
+
+// Line diff by longest common subsequence: "-" lines are in a only, "+" lines in b only.
+function lineDiff(a, b) {
+  const n = a.length;
+  const m = b.length;
+  const t = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) t[i][j] = a[i] === b[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
+  const out = [];
+  let i = 0;
+  let j = 0;
+  while (i < n && j < m) {
+    if (a[i] === b[j]) { i++; j++; } else if (t[i + 1][j] >= t[i][j + 1]) out.push(`- ${a[i++]}`); else out.push(`+ ${b[j++]}`);
+  }
+  while (i < n) out.push(`- ${a[i++]}`);
+  while (j < m) out.push(`+ ${b[j++]}`);
+  return out;
+}
+
+async function diffStandards(args) {
+  const flags = args.filter((a) => a.startsWith('--'));
+  const pos = args.filter((a) => !a.startsWith('--'));
+  if (flags.length !== 1 || pos.length !== 1) return fail(DIFF_USAGE);
+  const dir = pos[0];
+  if (!isDir(dir)) return fail(`Not a folder: ${dir}. ${DIFF_USAGE}`);
+  const { packDir, installedPack, readPackLock } = await import('./session-digest.mjs');
+  const installed = installedPack();
+  if (!installed) return fail(`The team standard is not installed (no readable pack.lock in ${packDir()}).`);
+  const sDir = path.join(dir, 'standards');
+  if (!isDir(sDir)) return fail(`${dir} has no standards/ folder.`);
+
+  const mine = readPackLock(path.join(sDir, 'pack.lock'));
+  let listed;
+  if (mine && typeof mine === 'object') listed = Object.keys(mine.files);
+  else {
+    console.log(`standards/pack.lock is ${mine === undefined ? 'missing' : 'unreadable'}; comparing standards.md and every stack file instead.`);
+    const stackDir = path.join(sDir, 'stacks');
+    listed = ['standards.md', ...(isDir(stackDir) ? fs.readdirSync(stackDir).filter((f) => f.endsWith('.md')).sort().map((f) => `stacks/${f}`) : [])];
+  }
+  for (const f of listed) {
+    const mineFile = path.join(sDir, f);
+    if (!fs.existsSync(mineFile)) continue;
+    console.log(`--- standards/${f}`);
+    if (!installed.files[f]) { console.log('no longer in the team standard'); continue; }
+    const theirs = path.join(packDir(), f);
+    if (!fs.existsSync(theirs)) { console.log(`the installed file is missing in ${packDir()}`); continue; }
+    const d = lineDiff(lf(fs.readFileSync(mineFile, 'utf8')).split('\n'), lf(fs.readFileSync(theirs, 'utf8')).split('\n'));
+    console.log(d.length ? d.join('\n') : 'same');
+  }
+  const lacking = Object.keys(installed.files).filter((f) => f.startsWith('stacks/') && !fs.existsSync(path.join(sDir, f)));
+  if (lacking.length) console.log(`Installed stacks not in this project: ${lacking.map((f) => path.basename(f, '.md')).join(', ')}`);
+}
+
+async function main() {
   const args = process.argv.slice(2);
+  for (const [flag, run] of [['--add-standards', addStandards], ['--diff-standards', diffStandards]]) {
+    if (!args.includes(flag)) continue;
+    try { await run(args); } catch (e) { fail(`project-scaffold: ${e.message}`); }
+    return;
+  }
   const updateClaudeMd = args.includes('--update-claude-md');
   const dirs = args.filter((a) => !a.startsWith('--'));
 
@@ -302,5 +497,5 @@ function main() {
   }
 }
 
-try { main(); } catch (e) { console.log(`project-scaffold: ${e.message}`); }
-process.exit(0);
+try { await main(); } catch (e) { console.log(`project-scaffold: ${e.message}`); }
+process.exit(process.exitCode ?? 0);
