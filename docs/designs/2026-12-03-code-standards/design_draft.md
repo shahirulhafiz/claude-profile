@@ -1,4 +1,4 @@
-# Department code standards foundation
+# Standards Pack: department code standards
 
 * **Author:** Shahirul Hafiz sapri
 * **Status:** Approved by the user on 2026-12-03 (round 1 and round 2 review fixes applied; D5 to D8 and U1 to U3 decided by the user on 2026-12-03, D7 approved at the gate; Q1 to Q3, the department content, decided by the user on 2026-12-03). Experiments E1 to E4 are still unrun; they and the department lead's rule-list confirmation are the Phase 1 entry gate.
@@ -10,7 +10,7 @@
 
 ## Overview
 
-This design adds a code standards foundation to the profile repo. Any .NET project can adopt it with one command. After that, developers and agents (Claude Code or Hermes) work to the same written standard, and the check names each violation it finds by a rule ID and a file and line, for example `STD-NAME src/Orders/OrderService.cs:41:17` (`STD-NAME` is the naming group; see [Rule IDs and tool codes](#rule-ids-and-tool-codes)).
+This design adds the Standards Pack, a department code standards foundation, to the profile repo. Any .NET project can adopt it with one command. After that, developers and agents (Claude Code or Hermes) work to the same written standard, and the check names each violation it finds by a rule ID and a file and line, for example `STD-NAME src/Orders/OrderService.cs:41:17` (`STD-NAME` is the naming group; see [Rule IDs and tool codes](#rule-ids-and-tool-codes)).
 
 A project that adopts it gets a `standards/` folder with four things:
 
@@ -1064,7 +1064,7 @@ if (pointerIn('profile/scripts/project-scaffold.mjs') !== pointerIn('profile/scr
      `| Add the department code standards to a .NET project | \`node ~/.claude/scripts/project-standards.mjs add dotnet <folder>\` (creates only missing files; prints what to add to existing ones) |`
      `| Check a project against its standards | \`powershell -NoProfile -ExecutionPolicy Bypass -File standards/check.ps1\` (whole solution; exit 0 pass, 1 violations, 2 not run; add \`-Changed\` while working to check only the changed projects) |`
      The closing `)` of that second cell is `; a scoped pass exits 3)`.
-  8. **"## Files in this repository" table:** rows for `profile/scripts/project-standards.mjs` (goes to `~/.claude/scripts/`; adds the standards pack to a project), `tests/standards-dotnet/bite-proof.ps1` (stays here; re-runs the bite proof when the pack or the SDK pin changes), and `profile/standards/dotnet/check.ps1` (goes to `~/.claude/standards/dotnet/`; the add command copies it into each project). The `docs/designs/` row gains: `The newest design is 2026-12-03-code-standards/, with experiments.md`.
+  8. **"## Files in this repository" table:** rows for `profile/scripts/project-standards.mjs` (goes to `~/.claude/scripts/`; adds the Standards Pack to a project), `tests/standards-dotnet/bite-proof.ps1` (stays here; re-runs the bite proof when the pack or the SDK pin changes), and `profile/standards/dotnet/check.ps1` (goes to `~/.claude/standards/dotnet/`; the add command copies it into each project). The `docs/designs/` row gains: `The newest design is 2026-12-03-code-standards/, with experiments.md`.
   9. **"### Verified" and "### Not verified":** each E1 to E4 result from Phase 1 becomes a row in "### Verified" with the machine and date. New rows in "### Not verified": the check under PowerShell 7 on Linux or macOS (out of scope: Windows only, Q3); adoption by a second, real project; any E1 to E4 part that Phase 1 skipped, with the reason.
   10. **"## Change log":** a new entry at the top, `### <build date>`, with bullets: the add command and what it writes; the check and its exit codes; the pointer in the shared block and the D2 exception in the global rules and `/sweep`; the setup prompt now holds 17 files, six scripts and the standards check.
 
