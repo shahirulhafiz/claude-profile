@@ -1,0 +1,37 @@
+name: standards-blank
+
+# The Standards Pack must stay blank in the public repository.
+# This job runs only in shahirulhafiz/claude-profile; a team's private copy skips it.
+
+on: pull_request
+
+permissions:
+  contents: read
+
+jobs:
+  standards-blank:
+    if: github.repository == 'shahirulhafiz/claude-profile'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fail if the Standards Pack is filled
+        shell: bash
+        run: |
+          fail=0
+          if [ -d profile/standards ]; then
+            while IFS= read -r f; do
+              [ -n "$f" ] || continue
+              echo "::error file=$f::Holds a decided rule (a line that is exactly 'Status: decided')."
+              fail=1
+            # $'...' turns \r into a real carriage return, so CRLF files match too.
+            done < <(grep -rlE $'^Status: decided\r?$' profile/standards || true)
+          fi
+          if [ -e profile/standards/pack.lock ]; then
+            echo "::error file=profile/standards/pack.lock::pack.lock exists; it is generated only for a filled pack."
+            fail=1
+          fi
+          if [ "$fail" -ne 0 ]; then
+            echo "::error::The Standards Pack must stay blank in the public repository. Remove the files named above from this pull request. See https://github.com/shahirulhafiz/claude-profile#contributing"
+            exit 1
+          fi
+          echo "profile/standards/ is blank."
