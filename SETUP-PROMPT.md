@@ -4,7 +4,7 @@ Paste this whole file into Claude Code on the machine you want to set up. It nee
 
 ---
 
-Set up my Claude profile on this machine. Everything you need is in this message, except one plugin that step 7 downloads: 15 files, each inside a block fenced with six tildes (`~~~~~~`). The opening fence line also carries a language word (`markdown`, `javascript` or `json`), which is not part of the file. Write each file's content exactly as given, without the fence lines, with no rewording and nothing left out. The safest way is a short script that cuts the blocks out of this message; File 1 contains its own triple-backtick block, so split only on the six-tilde fences.
+Set up my Claude profile on this machine. Everything you need is in this message, except one plugin that step 7 downloads: 16 files, each inside a block fenced with six tildes (`~~~~~~`). The opening fence line also carries a language word (`markdown`, `javascript` or `json`), which is not part of the file. Write each file's content exactly as given, without the fence lines, with no rewording and nothing left out. The safest way is a short script that cuts the blocks out of this message; File 1 contains its own triple-backtick block, so split only on the six-tilde fences.
 
 The target is my Claude config folder, `~/.claude` (on Windows `%USERPROFILE%\.claude`). Call it `<CLAUDE>` and my home folder `<HOME>`.
 
@@ -23,7 +23,7 @@ Never overwrite an existing file without saving a copy first, as `<name>.bak-YYY
 
 3. **Files 7, 8 and 9, worker types.** Write them to `<CLAUDE>/agents/` as `reader.md`, `builder.md` and `reviewer.md`. Create the folder if it is missing. If a file of the same name is already there and differs, back it up first, write the new one, and tell me which.
 
-4. **Files 10 and 11, skills.** Write them to `<CLAUDE>/skills/sweep/SKILL.md` and `<CLAUDE>/skills/dream/SKILL.md`.
+4. **Files 10, 11 and 16, skills.** Write them to `<CLAUDE>/skills/sweep/SKILL.md`, `<CLAUDE>/skills/dream/SKILL.md` and `<CLAUDE>/skills/standards/SKILL.md`.
 
 5. **Files 12, 13 and 14, commands.** Write them to `<CLAUDE>/commands/` as `route.md`, `design.md` and `build.md`. Create the folder if it is missing. If a file of the same name is already there and differs, back it up first, write the new one, and tell me which.
 
@@ -37,7 +37,7 @@ Never overwrite an existing file without saving a copy first, as `<name>.bak-YYY
    - Run `claude plugin list`. If it shows `egm@egm` as enabled, there is nothing to do.
    - If it shows `egm@egm` but not as enabled, run `claude plugin enable egm@egm`.
    - Otherwise run `claude plugin marketplace list`. If no marketplace named `egm` is listed, run `claude plugin marketplace add google/elephant-goldfish-model`. Then run `claude plugin install egm@egm`.
-   - If the `claude` command is not found, or the add, the install or the enable fails, do not try again. Go on to the checks, and in your report say the plugin is not installed. Give me the command that failed, to run myself: if the enable failed, that is `claude plugin enable egm@egm`. If the add or the install failed, or `claude` was not found, give me both install commands (`claude plugin marketplace add google/elephant-goldfish-model`, then `claude plugin install egm@egm`) and say that they need git and access to github.com. In either case, say that every request for a change will stop at the route until the plugin is installed.
+   - If the `claude` command is not found, or the add, the install or the enable fails, do not try again. Go on to step 8 if this prompt has one, then to the checks. In your report, say the plugin is not installed. Give me the command that failed, to run myself: if the enable failed, that is `claude plugin enable egm@egm`. If the add or the install failed, or `claude` was not found, give me both install commands (`claude plugin marketplace add google/elephant-goldfish-model`, then `claude plugin install egm@egm`) and say that they need git and access to github.com. In either case, say that every request for a change will stop at the route until the plugin is installed.
 
 Then check your work and report:
 
@@ -45,6 +45,7 @@ Then check your work and report:
 - `node --check` passes for each of the five scripts in `<CLAUDE>/scripts/`.
 - Each of the three files in `<CLAUDE>/agents/` starts with a `---` block that has `name`, `description`, `tools` and `model`.
 - Each of the three files in `<CLAUDE>/commands/` starts with a `---` block that has `description`.
+- `<CLAUDE>/skills/standards/SKILL.md` exists and starts with a `---` block that has `name`.
 - The plugin, part 1: `claude plugin list` shows `egm@egm` as enabled. Report its version and status. The folder in part 2 alone proves nothing, because it can be left over from an uninstall.
 - The plugin, part 2: `<CLAUDE>/plugins/cache/egm/egm/` has a version folder (take the highest), and its `skills/` folder holds `egm-lite`, `egm-brainstorm`, `egm-draft`, `egm-review`, `egm-resolve`, `egm-drift-report` and `egm-bootstrap`. Name any that is missing.
 - If step 7 ended with the plugin not installed, report both plugin checks as skipped (plugin not installed), not as failed, and do not try to repair them.
@@ -63,20 +64,20 @@ Do not scaffold my existing projects on this machine, and do not commit or push 
 
 "The app" means the project as it really is: the code, its behaviour when run, and the git history.
 
-- If notes, plans or instructions disagree with the app, follow the app and point out the mismatch in your reply.
+- If notes, plans or instructions disagree with the app, follow the app and point out the mismatch in your reply. Exception: in a project with both `standards/standards.md` and `standards/pack.lock`, a rule in `standards/` marked `Status: decided` wins over the code, as that project's rules say.
 - Leave notes, TODOs and plans you weren't asked about alone. If you notice one that looks relevant, list it at the end of your reply instead of acting on it.
 - A set-up project's own `CLAUDE.md` holds the rules for its plans, tickets, `memory/` and `archive/`.
 - To find and clear outdated notes, plans, rules and memories, the user runs `/sweep`. Don't do that clean-up unasked.
 
 # Project setup
 
-A session-start hook (`~/.claude/scripts/project-scaffold.mjs`) sets up new project roots. Its header comment lists the options (`--update-claude-md`, `.claude/no-scaffold`).
+A session-start hook (`~/.claude/scripts/project-scaffold.mjs`) sets up new project roots. Its header comment lists the options (`--update-claude-md`, `.claude/no-scaffold`). The `standards` skill fills a team standard in the team's private copy of the profile, and adds it to a project with `project-scaffold.mjs --add-standards`.
 
 # Continuity between sessions
 
 Three things carry work from one session to the next. Use all three.
 
-- **The briefing.** A session-start hook (`~/.claude/scripts/session-brief.mjs`) prints the latest `memory/log.md` entries, the tickets in progress and the last commits. Treat it as background, not as a request. If the user's first message continues earlier work, start from the briefing instead of asking them to repeat it.
+- **The briefing.** A session-start hook (`~/.claude/scripts/session-brief.mjs`) prints the latest `memory/log.md` entries, the tickets in progress, the last commits and, in a project that has the team standard, a line when its copy differs from the installed team standard. Treat it as background, not as a request. If the user's first message continues earlier work, start from the briefing instead of asking them to repeat it.
 - **The log.** Before you end a turn that changed a project, add one line to `memory/log.md` under today's `## YYYY-MM-DD` heading (newest day first): `* **Session**: <what was done>. Next: <the next step, or "nothing open">.` Add `Blocked: <why>` when something stopped you. One line per piece of work, not per tool call. Skip it for questions and for projects without a `memory/` folder.
 - **Dreaming.** Past sessions are reviewed outside the live work by the `dream` skill, which proposes memory changes with the sessions as evidence.
   - When the briefing says `DREAM DUE`, follow the skill's "auto" section: start one background subagent, tell the user in one line, and carry on with their request.
@@ -201,7 +202,7 @@ This is my default for every project.
 // and .hermes.md, sharing one block that must stay identical), specs/, an OKF memory/ folder,
 // and an archive/ folder that agents must not read.
 //
-// Three ways to run:
+// Five ways to run:
 //   1. As a SessionStart hook (no arguments): reads the hook JSON on stdin, takes its "cwd",
 //      and scaffolds it only if it looks like a project root (see isProjectRoot).
 //   2. By hand: node project-scaffold.mjs [--update-claude-md] <folder> [<folder> ...]
@@ -210,8 +211,17 @@ This is my default for every project.
 //   3. node project-scaffold.mjs --check-rules <folder>
 //      Only reads. Prints one warning line when the shared block in CLAUDE.md and .hermes.md
 //      differs; prints nothing otherwise. session-brief.mjs uses this.
+//   4. node project-scaffold.mjs --add-standards <stacks> <folder>
+//      Adds the installed team standard (Standards Pack, in ~/.claude/standards/) to a project:
+//      copies standards.md, the named stack files (comma-separated, or "none") and pack.lock into
+//      <folder>/standards/, creates waivers.md, and adds one line to the shared rules block of
+//      CLAUDE.md and .hermes.md. Exits 1 on bad arguments, a pack that is not installed, or a
+//      standards/ folder that belongs to the project. Never run by the hook.
+//   5. node project-scaffold.mjs --diff-standards <folder>
+//      Only reads. Prints what copying the installed team standard by hand would change.
 //
-// It only creates what is missing. It never overwrites a file. An existing .hermes.md is never edited.
+// It only creates what is missing. It never overwrites a file. An existing .hermes.md is edited
+// only by --add-standards, and only inside the shared block.
 // Opt out for one project: create an empty file .claude/no-scaffold in it.
 
 import fs from 'node:fs';
@@ -225,6 +235,18 @@ const today = new Date().toISOString().slice(0, 10);
 const SHARED_OPEN = '<!-- project-rules:shared -->';
 const SHARED_CLOSE = '<!-- /project-rules:shared -->';
 const DRIFT_WARNING = 'Project rules out of sync: the shared block in CLAUDE.md and .hermes.md differs. Ask the user which version is right, then make both the same.';
+
+// The one line --add-standards inserts into the shared block of a project that opts in to the team standard.
+const STANDARDS_LINE = `- Exception to "follow the app": this project has \`standards/\`. Read \`standards/standards.md\` and the files in \`standards/stacks/\` before you write or review code, and follow its "How to read this standard" section: a rule marked \`Status: decided\` wins over the code unless \`standards/waivers.md\` waives it, an \`open\` rule falls back to the app, and a check that did not run is "not verified"; work whose check failed or is "not verified" is not done, and its ticket stays in progress.`;
+const WAIVERS_HEADER = `# Waivers
+
+One line per waiver: \`<rule ID> | <scope> | <reason> | <YYYY-MM-DD>\`. The scope is a file path, a folder ending in \`/\`, or \`*\` for the whole project. A waiver lifts one decided rule for the place it names.
+
+This file belongs to this project. It is not part of the team standard, and an update of the standard never replaces it.
+`;
+const FOLLOW_APP_RE = /^- If notes, plans or instructions disagree with the app/m;
+const ADD_USAGE = 'Usage: node project-scaffold.mjs --add-standards <stacks> <folder>   (<stacks>: comma-separated stack names, or none)';
+const DIFF_USAGE = 'Usage: node project-scaffold.mjs --diff-standards <folder>';
 
 const agentLine = {
   claude: '- Never read `archive/`. It holds outdated material that `/sweep` moved out of the way.',
@@ -467,8 +489,182 @@ function checkRules(dir) {
   if (a === null || b === null || a !== b) console.log(DRIFT_WARNING);
 }
 
-function main() {
+// ---- Standards Pack: --add-standards and --diff-standards ----
+
+const fail = (message) => { console.log(message); process.exitCode = 1; };
+const isDir = (p) => fs.existsSync(p) && fs.statSync(p).isDirectory();
+const lf = (text) => text.replace(/\r\n/g, '\n');
+
+// Inserts STANDARDS_LINE into the shared block of one rules file. Returns { edited } or { note }.
+function addStandardsLine(file) {
+  const label = path.basename(file);
+  if (!fs.existsSync(file)) return { note: `${label} not found; skipped` };
+  const text = fs.readFileSync(file, 'utf8');
+  const block = sharedBlock(text);
+  if (block === null) return { note: `${label} has no shared rules block; not edited. Paste this line into its shared block:\n${STANDARDS_LINE}` };
+  if (block.split('\n').includes(STANDARDS_LINE)) return { note: `${label} already has the standards line; left alone` };
+  const eol = text.includes('\r\n') ? '\r\n' : '\n';
+  const start = text.indexOf(SHARED_OPEN) + SHARED_OPEN.length;
+  const end = text.indexOf(SHARED_CLOSE);
+  const m = FOLLOW_APP_RE.exec(text.slice(start, end));
+  let out;
+  const lineEnd = m ? text.indexOf('\n', start + m.index) : -1;
+  if (m && lineEnd !== -1 && lineEnd < end) {
+    out =`${text.slice(0, lineEnd + 1)}${STANDARDS_LINE}${eol}${text.slice(lineEnd + 1)}`;
+  } else {
+    const lead = text.slice(0, end).endsWith('\n') ? '' : eol;
+    out = `${text.slice(0, end)}${lead}${STANDARDS_LINE}${eol}${text.slice(end)}`;
+  }
+  fs.writeFileSync(file, out, 'utf8');
+  return { edited: `${label} (standards line added to the shared block)` };
+}
+
+async function addStandards(args) {
+  const flags = args.filter((a) => a.startsWith('--'));
+  const pos = args.filter((a) => !a.startsWith('--'));
+  if (flags.length !== 1 || pos.length !== 2) return fail(ADD_USAGE);
+  const names = [...new Set(pos[0].split(',').map((s) => s.trim()))];
+  if (names.some((n) => !/^[a-z0-9-]+$/.test(n)) || (names.includes('none') && names.length > 1)) return fail(`Bad stack list "${pos[0]}". ${ADD_USAGE}`);
+  const stacks = names[0] === 'none' ? [] : names;
+  const dir = pos[1];
+  if (!isDir(dir)) return fail(`Not a folder: ${dir}. ${ADD_USAGE}`);
+
+  const { packDir, installedPack, readPackLock, hasTeamStandard } = await import('./session-digest.mjs');
+  // Step 1: the source.
+  const installed = installedPack();
+  if (!installed) return fail(`The team standard is not installed (no readable pack.lock in ${packDir()}). Nothing was written.`);
+  const wanted = ['standards.md', ...stacks.map((s) => `stacks/${s}.md`)];
+  const missing = wanted.filter((f) => !installed.files[f]);
+  if (missing.length) return fail(`The installed team standard has no entry for: ${missing.join(', ')}. Nothing was written.`);
+  const noSource = wanted.filter((f) => !fs.existsSync(path.join(packDir(), f)));
+  if (noSource.length) return fail(`The installed team standard lists ${noSource.join(', ')} but the file is missing in ${packDir()}. Nothing was written.`);
+
+  // Step 2: someone else's folder.
+  const sDir = path.join(dir, 'standards');
+  const have = hasTeamStandard(dir);
+  if (fs.existsSync(sDir) && !have) return fail(`${sDir} exists but is not a team standard copy (standards.md and pack.lock are not both there). It belongs to the project; nothing was written.`);
+
+  // Step 3: files.
+  const written = [];
+  const skipped = [];
+  const edited = [];
+  const copy = (f) => {
+    const dest = path.join(sDir, f);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.copyFileSync(path.join(packDir(), f), dest, fs.constants.COPYFILE_EXCL);
+    written.push(`standards/${f}`);
+  };
+  const makeWaivers = () => {
+    const w = path.join(sDir, 'waivers.md');
+    if (fs.existsSync(w)) return;
+    fs.writeFileSync(w, WAIVERS_HEADER, { encoding: 'utf8', flag: 'wx' });
+    written.push('standards/waivers.md');
+  };
+  const lockPath = path.join(sDir, 'pack.lock');
+  if (!have) {
+    fs.mkdirSync(sDir, { recursive: true });
+    for (const f of wanted) copy(f);
+    const lock = { version: installed.version, files: {} };
+    for (const f of wanted) lock.files[f] = installed.files[f];
+    fs.writeFileSync(lockPath, JSON.stringify(lock, null, 2) + '\n', { encoding: 'utf8', flag: 'wx' });
+    written.push('standards/pack.lock');
+    makeWaivers();
+  } else {
+    const mine = readPackLock(lockPath);
+    if (mine && mine.version === installed.version) {
+      const added = [];
+      for (const f of wanted) {
+        if (fs.existsSync(path.join(sDir, f))) { skipped.push(`standards/${f} already there; left as it is`); continue; }
+        copy(f);
+        mine.files[f] = installed.files[f];
+        added.push(f);
+      }
+      if (added.length) {
+        fs.writeFileSync(lockPath, JSON.stringify(mine, null, 2) + '\n', 'utf8');
+        written.push(`standards/pack.lock (entries added: ${added.join(', ')})`);
+      }
+      makeWaivers();
+    } else {
+      skipped.push(`standards/ not changed: this project's copy is version ${mine ? mine.version : 'unreadable'}, the installed team standard is version ${installed.version}. Copy the update by hand (see --diff-standards).`);
+    }
+  }
+
+  // Step 4: the rules block.
+  for (const f of ['CLAUDE.md', '.hermes.md']) {
+    const r = addStandardsLine(path.join(dir, f));
+    if (r.edited) edited.push(r.edited); else skipped.push(r.note);
+  }
+
+  // Step 5: report.
+  const lines = [`Team standard in ${dir}:`];
+  if (written.length) lines.push(`  written: ${written.join(', ')}`);
+  if (edited.length) lines.push(`  edited: ${edited.join(', ')}`);
+  for (const s of skipped) lines.push(`  note: ${s}`);
+  const noCheck = stacks.filter((s) => !/^Check:[ \t]*\S/m.test(lf(fs.readFileSync(path.join(packDir(), `stacks/${s}.md`), 'utf8'))));
+  if (stacks.length === 0) lines.push('  note: with no stack file, the check is "not verified", so code tickets here will stay in progress until a person checks them.');
+  else if (noCheck.length) lines.push(`  note: stack ${noCheck.join(', ')} has no Check: command, so its check is "not verified" and code tickets there will stay in progress until a person checks them.`);
+  console.log(lines.join('\n'));
+  checkRules(dir);
+}
+
+// Line diff by longest common subsequence: "-" lines are in a only, "+" lines in b only.
+function lineDiff(a, b) {
+  const n = a.length;
+  const m = b.length;
+  const t = Array.from({ length: n + 1 }, () => new Uint32Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) t[i][j] = a[i] === b[j] ? t[i + 1][j + 1] + 1 : Math.max(t[i + 1][j], t[i][j + 1]);
+  const out = [];
+  let i = 0;
+  let j = 0;
+  while (i < n && j < m) {
+    if (a[i] === b[j]) { i++; j++; } else if (t[i + 1][j] >= t[i][j + 1]) out.push(`- ${a[i++]}`); else out.push(`+ ${b[j++]}`);
+  }
+  while (i < n) out.push(`- ${a[i++]}`);
+  while (j < m) out.push(`+ ${b[j++]}`);
+  return out;
+}
+
+async function diffStandards(args) {
+  const flags = args.filter((a) => a.startsWith('--'));
+  const pos = args.filter((a) => !a.startsWith('--'));
+  if (flags.length !== 1 || pos.length !== 1) return fail(DIFF_USAGE);
+  const dir = pos[0];
+  if (!isDir(dir)) return fail(`Not a folder: ${dir}. ${DIFF_USAGE}`);
+  const { packDir, installedPack, readPackLock } = await import('./session-digest.mjs');
+  const installed = installedPack();
+  if (!installed) return fail(`The team standard is not installed (no readable pack.lock in ${packDir()}).`);
+  const sDir = path.join(dir, 'standards');
+  if (!isDir(sDir)) return fail(`${dir} has no standards/ folder.`);
+
+  const mine = readPackLock(path.join(sDir, 'pack.lock'));
+  let listed;
+  if (mine && typeof mine === 'object') listed = Object.keys(mine.files);
+  else {
+    console.log(`standards/pack.lock is ${mine === undefined ? 'missing' : 'unreadable'}; comparing standards.md and every stack file instead.`);
+    const stackDir = path.join(sDir, 'stacks');
+    listed = ['standards.md', ...(isDir(stackDir) ? fs.readdirSync(stackDir).filter((f) => f.endsWith('.md')).sort().map((f) => `stacks/${f}`) : [])];
+  }
+  for (const f of listed) {
+    const mineFile = path.join(sDir, f);
+    if (!fs.existsSync(mineFile)) continue;
+    console.log(`--- standards/${f}`);
+    if (!installed.files[f]) { console.log('no longer in the team standard'); continue; }
+    const theirs = path.join(packDir(), f);
+    if (!fs.existsSync(theirs)) { console.log(`the installed file is missing in ${packDir()}`); continue; }
+    const d = lineDiff(lf(fs.readFileSync(mineFile, 'utf8')).split('\n'), lf(fs.readFileSync(theirs, 'utf8')).split('\n'));
+    console.log(d.length ? d.join('\n') : 'same');
+  }
+  const lacking = Object.keys(installed.files).filter((f) => f.startsWith('stacks/') && !fs.existsSync(path.join(sDir, f)));
+  if (lacking.length) console.log(`Installed stacks not in this project: ${lacking.map((f) => path.basename(f, '.md')).join(', ')}`);
+}
+
+async function main() {
   const args = process.argv.slice(2);
+  for (const [flag, run] of [['--add-standards', addStandards], ['--diff-standards', diffStandards]]) {
+    if (!args.includes(flag)) continue;
+    try { await run(args); } catch (e) { fail(`project-scaffold: ${e.message}`); }
+    return;
+  }
   const updateClaudeMd = args.includes('--update-claude-md');
   const dirs = args.filter((a) => !a.startsWith('--'));
 
@@ -500,8 +696,8 @@ function main() {
   }
 }
 
-try { main(); } catch (e) { console.log(`project-scaffold: ${e.message}`); }
-process.exit(0);
+try { await main(); } catch (e) { console.log(`project-scaffold: ${e.message}`); }
+process.exit(process.exitCode ?? 0);
 ~~~~~~
 
 ## File 3: <CLAUDE>/scripts/session-digest.mjs
@@ -520,6 +716,7 @@ process.exit(0);
 //   PENDING.md   proposals written by the dream, waiting for the user's yes
 // --mark records "a dream ran now" in state.json. Use it after the proposals are written.
 
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -529,6 +726,48 @@ export const claudeDir = path.join(os.homedir(), '.claude');
 export const projectKey = (dir) => path.resolve(dir).replace(/[^a-zA-Z0-9]/g, '-');
 export const transcriptDir = (dir) => path.join(claudeDir, 'projects', projectKey(dir));
 export const dreamDir = (dir) => path.join(claudeDir, 'dream', projectKey(dir));
+
+// Standards Pack helpers, shared by project-scaffold.mjs (--add-standards, --diff-standards),
+// session-brief.mjs (the drift lines) and build-prompt.mjs (pack.lock). One source for the
+// version line and the hash.
+export const packDir = () => path.join(claudeDir, 'standards');
+
+export function readPackVersion(text) {
+  const m = /^Pack version:\s*(\d+)\s*$/m.exec(String(text).replace(/\r\n/g, '\n'));
+  return m ? Number(m[1]) : null;
+}
+
+// Hash of a pack file with CRLF folded to LF and the "Pack version:" and "Updated:" lines left
+// out, so raising the version alone is not a change.
+export function hashPackText(text) {
+  const body = String(text).replace(/\r\n/g, '\n').split('\n')
+    .filter((line) => !/^(Pack version|Updated):/.test(line)).join('\n').trimEnd();
+  return crypto.createHash('sha256').update(body, 'utf8').digest('hex');
+}
+
+// undefined: no such file. null: the file exists but doesn't parse or has the wrong shape.
+// Otherwise { version, files: { "<path>": { sha256, changedIn } } }.
+export function readPackLock(file) {
+  let text;
+  try { text = fs.readFileSync(file, 'utf8'); } catch (e) { if (e.code === 'ENOENT') return undefined; return null; }
+  let lock;
+  try { lock = JSON.parse(text); } catch { return null; }
+  const isInt = (n) => Number.isInteger(n) && n >= 0;
+  if (!lock || typeof lock !== 'object' || Array.isArray(lock) || !isInt(lock.version)) return null;
+  if (!lock.files || typeof lock.files !== 'object' || Array.isArray(lock.files)) return null;
+  for (const entry of Object.values(lock.files)) {
+    if (!entry || typeof entry !== 'object' || typeof entry.sha256 !== 'string' || !isInt(entry.changedIn)) return null;
+  }
+  return lock;
+}
+
+export function installedPack() {
+  const lock = readPackLock(path.join(packDir(), 'pack.lock'));
+  return lock && typeof lock === 'object' ? lock : null;
+}
+
+export const hasTeamStandard = (dir) =>
+  fs.existsSync(path.join(dir, 'standards', 'standards.md')) && fs.existsSync(path.join(dir, 'standards', 'pack.lock'));
 
 export function readState(dir) {
   try { return JSON.parse(fs.readFileSync(path.join(dreamDir(dir), 'state.json'), 'utf8')); } catch { return {}; }
@@ -664,13 +903,18 @@ if (process.argv[1] && path.resolve(process.argv[1]).toLowerCase() === path.reso
 // It prints:  the latest entries of memory/log.md, tickets marked "in progress", the last commits,
 // a warning when the shared rules in CLAUDE.md and .hermes.md differ (project-scaffold.mjs --check-rules),
 // dream proposals waiting for a yes, and a DREAM DUE line when enough new sessions have piled up.
+// In a project that has the team standard (standards/standards.md and standards/pack.lock) it also
+// compares standards/pack.lock with the installed ~/.claude/standards/pack.lock and prints "Standards:"
+// lines: behind (installed files changed after the project's copy), project newer than this machine,
+// a file edited in the project, or a pack.lock that can't be read. Nothing when up to date, when the
+// pack is not installed, or when the project has no team standard.
 // It only reads. It prints nothing in a folder without memory/index.md (not a set-up project).
 
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { dreamDir, readState, sessionsSince } from './session-digest.mjs';
+import { dreamDir, readState, sessionsSince, hashPackText, readPackLock, installedPack, hasTeamStandard } from './session-digest.mjs';
 
 const DREAM_MIN_HOURS = Number(process.env.DREAM_MIN_HOURS ?? 24);
 const DREAM_MIN_SESSIONS = Number(process.env.DREAM_MIN_SESSIONS ?? 3);
@@ -720,6 +964,45 @@ function rulesDrift(dir) {
   } catch { return ''; }
 }
 
+// The drift lines for the team standard (Standards Pack): the project's standards/pack.lock against
+// the installed one. Returns an array of lines, empty for nothing. It only reads.
+function standardsDrift(dir) {
+  try {
+    if (!hasTeamStandard(dir)) return [];
+    const installed = installedPack();
+    if (!installed) return [];
+    const sdir = path.join(dir, 'standards');
+    const lock = readPackLock(path.join(sdir, 'pack.lock'));
+    if (!lock || typeof lock !== 'object') {
+      return ["Standards: standards/pack.lock can't be read, so this project's copy can't be compared with the team standard. Tell the user once; they can check the copy with --diff-standards and copy pack.lock from the installed pack."];
+    }
+    const lines = [];
+    const scaffold = fileURLToPath(new URL('./project-scaffold.mjs', import.meta.url));
+    // Files in the project's lock that the project really has and the installed pack still lists.
+    // Others (not copied, or a stack the team removed) are skipped.
+    const mine = Object.keys(lock.files).filter((f) => installed.files[f] && fs.existsSync(path.join(sdir, f)));
+
+    if (lock.version < installed.version) {
+      const changed = mine
+        .filter((f) => installed.files[f] && installed.files[f].changedIn > lock.files[f].changedIn)
+        .sort();
+      if (changed.length) {
+        lines.push(`Standards: this project's copy is version ${lock.version}; the installed team standard is version ${installed.version}. Changed since then: ${changed.map((f) => `${f} (version ${installed.files[f].changedIn})`).join(', ')}. Tell the user once; they copy those files and standards/pack.lock into standards/ by hand, and can see the changes with: node "${scaffold}" --diff-standards "${dir}". standards/waivers.md stays as it is.`);
+      }
+    } else if (lock.version > installed.version) {
+      lines.push(`Standards: this project's copy is version ${lock.version}; this machine has version ${installed.version}. The team's setup prompt is newer; re-run it to update this machine.`);
+    }
+
+    for (const f of mine.sort()) {
+      const hash = hashPackText(fs.readFileSync(path.join(sdir, f), 'utf8'));
+      if (hash !== lock.files[f].sha256) {
+        lines.push(`Standards: standards/${f} no longer matches standards/pack.lock, so it was edited in this project. Tell the user once; changes to the team standard go to the team's profile, not here.`);
+      }
+    }
+    return lines;
+  } catch { return []; }
+}
+
 function main() {
   let input = {};
   try { input = JSON.parse(fs.readFileSync(0, 'utf8') || '{}'); } catch { /* no stdin */ }
@@ -740,6 +1023,8 @@ function main() {
 
   const drift = rulesDrift(dir);
   if (drift) out.push('', drift);
+
+  for (const line of standardsDrift(dir)) out.push('', line);
 
   const dd = dreamDir(dir);
   const pending = path.join(dd, 'PENDING.md');
@@ -956,10 +1241,11 @@ Find things in this project that are out of date and could confuse you later. Pr
 - A plan or ticket marked "in progress" is where the app is going. A mismatch with the app does not make it outdated. Only report it if the app shows the work is finished (status should be done) or was abandoned (git shows it reverted or replaced).
 - No edits, moves, deletes or commits before the user's yes. The yes covers only the items shown in the list.
 - Never read anything inside `archive/`. If a read there is refused, that is the intended block: do not work around it.
+- In a project with both `standards/standards.md` and `standards/pack.lock`, `standards/` holds the team standard, not notes. Never list its files as candidates, and never take code that breaks a rule marked `Status: decided` as proof that the rule is outdated. The rules-block line that points to `standards/` is not a candidate either.
 
 ## Step 1: Collect candidates
 
-Do this yourself. Only list; do not judge yet. Skip `archive/`, `node_modules/`, build output and vendored code.
+Do this yourself. Only list; do not judge yet. Skip `archive/`, `standards/` when it holds both `standards.md` and `pack.lock`, `node_modules/`, build output and vendored code.
 
 1. Code notes: `TODO`, `FIXME`, `HACK`, `XXX` and "temporary" comments. Record file, line and text.
 2. Plans: `specs/prd.md`, everything in `specs/tickets/`, and other plan files in `specs/`. For each ticket record its status line (`Status: not started | in progress | done`). A ticket with no status line is a candidate for "update".
@@ -1283,4 +1569,149 @@ You are the orchestrator: you brief the workers and check their results, they do
     ]
   }
 }
+~~~~~~
+
+## File 16: <CLAUDE>/skills/standards/SKILL.md
+
+~~~~~~markdown
+---
+name: standards
+description: Fill or update the team's Standards Pack through an interview, in the team's private copy of the profile, or add the installed team standard to the current project. Use when the user says "set up the team standard", "fill the standards", "update the team standard", "add the team standard to this project", or asks what changed in the project's standards.
+---
+
+# Standards
+
+The team standard is a set of rules that agents read in every project. This skill has three parts: fill the standard (in the team's private copy of the profile), add it to a project, and show what changed.
+
+`<CLAUDE>` means `~/.claude`, on Windows `%USERPROFILE%\.claude`.
+
+This skill holds no team content. Every rule, stack name and tool name comes from the person you are talking to.
+
+Pick the part from the request:
+
+- "set up", "fill", "update the team standard": Fill.
+- "add the team standard to this project": Add.
+- "what changed in the standards": Diff.
+
+## Fill
+
+### When it runs
+
+Only in a checkout that has both `profile/standards/standards.md` and `build-prompt.mjs`. If either is missing, say that filling runs in the team's private copy of the profile, point to the README's how-to (the "Standards Pack" section), and stop.
+
+### Steps
+
+0. **Pull.** Run `git pull --ff-only origin` first (it never makes a merge commit), so two leads don't edit old copies. If the pull fails, say so and ask whether to go on.
+1. **Guard.** Run `git remote get-url origin`. For a GitHub remote, run `gh repo view "<that URL>" --json visibility`, naming the `origin` URL so `gh` doesn't check the public `upstream` remote instead. If it says `PUBLIC`, or either command fails, or there is no remote, or the remote is not on GitHub (so its visibility can't be checked): stop, say that a filled standard committed here could be readable by anyone, and ask whether to go on. Go on only on a clear yes.
+2. **Who.** Ask the name to write in `Decided:`. Suggest `git config user.name`.
+3. **Open rules first.** If the pack has open rules, ask those questions first.
+4. **Shared topics, then process, then stacks.** Ask one question at a time, each with a short example answer.
+   - For each stack ask: name, detect files, tools, check command, rules.
+   - After the stack's rules, ask which shared tool each shared or stack rule needs in this stack (for example, a rule that says "log" needs the stack's logger). Write the answer in the stack file's Tools section. If the person doesn't know, leave it out; agents then follow the reading rules in the standard.
+   - When a later interview adds a shared rule that needs a shared tool, ask each stack for it.
+   - If the check command is left empty, say that every code ticket in that stack will then stay in progress until a person checks it.
+   - An answer becomes a decided rule. "Not sure" or "later" becomes an open rule with the question kept. Never fill a rule the person didn't give.
+   - **Read back** each rule before writing it.
+   - **Credential check.** If an answer contains something that looks like a credential (`password=`, `token`, `secret`, `apikey`, a connection string with a user or password, or an unbroken run of 32 or more letters and digits), say so and ask before writing. On no, write nothing.
+5. **Changes to decided rules** happen only when the person asks. Update `Decided:` when they do.
+6. **Finish.** If anything changed: raise `Pack version` in `profile/standards/standards.md` by one, set `Updated:` (`YYYY-MM-DD`), and run `node build-prompt.mjs`. Report:
+   - the version,
+   - the number of decided and open rules per file,
+   - the open questions,
+   - the pack's size in characters, with an estimate in tokens (characters divided by 4).
+
+   If the build fails, report its message. Commit nothing unless asked.
+
+Never write a line of six tildes. It is the fence of the setup prompt, and the build fails if one appears.
+
+### The rule format
+
+Decided rule (the example text is only an illustration):
+
+```markdown
+### STD-ERR-002: Log errors before rethrowing
+Status: decided
+Decided: <name>, 2026-12-03
+Catch blocks that rethrow log the error with its context first.
+Why: Errors were lost in production when handlers rethrew silently.
+```
+
+Open rule:
+
+```markdown
+### STD-BRANCH-001: Branch names
+Status: open
+Asked: 2026-12-03
+Question: Do branches carry the ticket number?
+```
+
+- `Decided:` holds the name from step 2 and the date. `Why:` is optional.
+- An open rule has a `Question:` line instead of rule text. These questions start the next interview.
+
+### The ID rules
+
+- In `standards.md`: `STD-<AREA>-<NNN>`. `AREA` is 2 to 8 capital letters.
+- In a stack file: `STD-<STACK>-<NNN>`, with the stack name in capitals.
+- Numbers count up within an area and are never reused. When a rule is deleted, add its ID to "Retired IDs" in `standards.md`.
+- Stack-name check: a stack name in capitals may not equal an area name used in the shared file. Check both ways (a new stack against the areas, a new area against the stacks) and ask for another name on a clash.
+
+### The stack file
+
+`profile/standards/stacks/<stack>.md`. `<stack>` is a short lowercase name of letters, digits and hyphens. The file has:
+
+```markdown
+Stack: <stack>
+Detect: <files or patterns that mark a project as this stack>
+
+## Tools
+
+<language version, formatter, linter, test runner, and the shared tools the rules rely on, such as the logger>
+
+Check: <command>
+
+## Rules
+
+<the stack's rules, in the rule format>
+```
+
+- `Check:` is one bare line with the command and nothing else around it. A stack with no check command keeps `Check:` with nothing after it.
+- The file has no version line. `Pack version` in `standards.md` covers the whole pack.
+
+### The `## Stacks` entry
+
+In `standards.md`, under `## Stacks`, one line per stack file. Replace `No stacks yet.` with the first line:
+
+```markdown
+- <stack>: stacks/<stack>.md (detect: <files or patterns>)
+```
+
+The list holds every stack the team has.
+
+## Add
+
+When the user asks to add the team standard to a project:
+
+1. Read `<CLAUDE>/standards/`. If it is missing, say the pack is not installed and stop.
+2. For each stack listed in `<CLAUDE>/standards/pack.lock` (its `stacks/<name>.md` keys; a stack file with no entry there is not part of the pack, and the script refuses it), match the `Detect:` patterns in its stack file against the files at the project root and one level down.
+3. Suggest the matching stacks and ask the user to confirm. If no stack matches or the user wants none, the stack argument is `none`.
+4. Run:
+
+   ```text
+   node <CLAUDE>/scripts/project-scaffold.mjs --add-standards <stacks> <folder>
+   ```
+
+   `<stacks>` is the confirmed stack names separated by commas with no spaces (for example `python,react`), or `none` alone. `<folder>` is the project folder.
+5. Show the script's report.
+
+Never copy the files by hand instead of running the script.
+
+## Diff
+
+When the user asks what changed in the project's standards, run:
+
+```text
+node <CLAUDE>/scripts/project-scaffold.mjs --diff-standards <folder>
+```
+
+and show the output. It only reads. Lines starting `-` are the project's copy; lines starting `+` are the installed pack.
 ~~~~~~

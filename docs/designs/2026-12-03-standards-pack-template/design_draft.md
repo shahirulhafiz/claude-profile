@@ -1,7 +1,7 @@
 # Standards Pack: a blank, stack-agnostic template
 
 *   **Author:** Shahirul Hafiz sapri
-*   **Status:** Approved by the user on 2026-12-03. Amended the same day with the findings of an agent test (U-u to U-x); the amendment was reviewed and approved by the user on 2026-12-03. Not built yet.
+*   **Status:** Approved by the user on 2026-12-03. Amended the same day with the findings of an agent test (U-u to U-x); the amendment was reviewed and approved by the user on 2026-12-03. Built on 2026-12-03 in three phases (Phase 3 approved by the user on 2026-12-03); additions made at build are noted in Target Files item 8.
 *   **Review:** rounds 1 and 2 resolved, see [goldfish_review_report.md](./goldfish_review_report.md)
 *   **Date:** 2026-12-03
 *   **Brief:** [concepts_brief.md](./concepts_brief.md) (approved 2026-12-03). Decisions U-a to U-n are quoted from it; U-o to U-t come from the review resolutions; U-u to U-x come from the agent test in `stack-agent-test/README.md` ("Findings for the design").
@@ -673,6 +673,7 @@ Build in three phases. Each phase ends with its pass condition met and reported,
         2. Lock: read `profile/standards/pack.lock` with `readPackLock`. `undefined` (absent) means version 0, no files. `null` (exists but broken) fails the build with the message in "`pack.lock`: per-file versions". Hash each pack file with `hashPackText`. If any file was added, changed or removed and `readPackVersion(standards.md)` is not greater than the lock's `version`, fail with `profile/standards/<file> changed; raise Pack version in standards.md`. Otherwise set `changedIn` to the new version for changed and added files, drop removed ones, set `version`, and write the lock (`JSON.stringify(lock, null, 2)` plus a newline). Shape:
            `{"version": N, "files": {"standards.md": {"sha256": "<hex>", "changedIn": N}, "stacks/<stack>.md": {"sha256": "<hex>", "changedIn": N}}}`
         3. Append to `parts`: `standards.md` and each stack file (sorted by name) with `lang: 'markdown'`, then `pack.lock` with `lang: 'json'`, destinations under `<CLAUDE>/standards/`. This must happen before `blocks` is built (`:30-34`), so the steps above run between the `parts` list and `blocks`. Being in `parts`, they get the six-tilde check (`:32`) and count in `parts.length`.
+        Added at build (Phase 3 review, 2026-12-03): before writing the lock, the build checks the pack files for the six-tilde fence, so a fence failure never leaves a rewritten lock; it fails when `Pack version` is lower than the lock's `version` (the lock's `version` is then always `Pack version`); it fails when `profile/standards/pack.lock` exists but no pack file has a decided line, and when a stack file has a decided line but `standards.md` is missing, so a pack never drops out of the prompt silently.
         4. Generate step 8 from the version, the stack names (file names without `.md`), the counts of lines exactly `Status: decided` and `Status: open`, and the first and last file numbers.
     *   Checks: the always-on skill check; when filled, the `--add-standards none` check between the scaffold check (`:89`) and the session-brief check (`:90`), and the "no `Standards:` line" clause on the session-brief check.
     *   The console line also says whether the pack was included and its version.

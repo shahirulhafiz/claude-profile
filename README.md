@@ -16,11 +16,12 @@ It solves three problems:
 - [What a project looks like](#what-a-project-looks-like)
 - [Set up a machine](#set-up-a-machine)
 - [Day-to-day commands](#day-to-day-commands)
-- [Standards Pack (designed, not built yet)](#standards-pack-designed-not-built-yet)
+- [Standards Pack](#standards-pack)
 - [What else is possible](#what-else-is-possible)
 - [What is verified, and what is not](#what-is-verified-and-what-is-not)
 - [Files in this repository](#files-in-this-repository)
 - [Change the profile](#change-the-profile)
+- [Contributing](#contributing)
 - [Change log](#change-log)
 - [Where the ideas come from](#where-the-ideas-come-from)
 
@@ -78,6 +79,8 @@ Each set-up project's own `CLAUDE.md`, written by the scaffold, adds the rules f
 - **Ticket status.** Every ticket carries `Status: not started`, `Status: in progress` or `Status: done`, checked against the app.
 - **Session log.** Before ending a turn that changed the project, the agent adds one line to `memory/log.md`, so a contributor without this profile gets the rule too.
 - **Keep both files in sync.** Project-specific rules go inside the shared block, in both `CLAUDE.md` and `.hermes.md`.
+
+A project that opts in to the [Standards Pack](#standards-pack) gets one more line in its shared rules block, pointing to `standards/`.
 
 ### The model check
 
@@ -139,13 +142,15 @@ The smaller panel uses fewer reviewers than the plugin's own lists. It comes fro
 
 Without the plugin, the route stops every request for a change and says the plugin is not installed. See [Set up a machine](#set-up-a-machine).
 
-For a worked example of the full design route, see the [Standards Pack](#standards-pack-designed-not-built-yet): its brief, both review rounds, every decision and the approved spec are in [docs/designs/2026-12-03-standards-pack-template/](docs/designs/2026-12-03-standards-pack-template/).
+For a worked example of the full design route, see the [Standards Pack](#standards-pack): its brief, both review rounds, every decision and the approved spec are in [docs/designs/2026-12-03-standards-pack-template/](docs/designs/2026-12-03-standards-pack-template/).
 
 ### The scaffold
 
 A session-start hook runs `project-scaffold.mjs`. In a project root that has no `CLAUDE.md` or `AGENTS.md` yet, it creates the parts shown in [What a project looks like](#what-a-project-looks-like), including `.hermes.md` for Hermes Agent. It only creates what is missing, never overwrites, and leaves alone any `specs/`, `memory/` or `archive/` folder the project already has. It skips your home folder, temp folders, git worktrees and subfolders of a repository.
 
-Hermes reads `.hermes.md` before `AGENTS.md` and `CLAUDE.md`, so the scaffold creates `.hermes.md` only when the project has no `AGENTS.md` and its `CLAUDE.md` holds the scaffold's rules; otherwise it says why it skipped it. It never edits an existing `.hermes.md`. `node project-scaffold.mjs --check-rules <folder>` only reads: it prints one warning line when the shared block in `CLAUDE.md` and `.hermes.md` differs, and nothing otherwise. The session briefing runs it at every session start.
+Hermes reads `.hermes.md` before `AGENTS.md` and `CLAUDE.md`, so the scaffold creates `.hermes.md` only when the project has no `AGENTS.md` and its `CLAUDE.md` holds the scaffold's rules; otherwise it says why it skipped it. It never edits an existing `.hermes.md`, except `--add-standards`, which edits it only inside the shared block. `node project-scaffold.mjs --check-rules <folder>` only reads: it prints one warning line when the shared block in `CLAUDE.md` and `.hermes.md` differs, and nothing otherwise. The session briefing runs it at every session start.
+
+Two more modes belong to the [Standards Pack](#standards-pack). `node project-scaffold.mjs --add-standards <stacks|none> <folder>` copies the installed team standard into the project's `standards/` folder and adds one line to the shared rules block; it never overwrites a standards file (it only adds entries for newly added stacks to `standards/pack.lock`), and the hook never runs it. `node project-scaffold.mjs --diff-standards <folder>` only reads: it prints what copying the installed standard by hand would change.
 
 ### Memory in OKF
 
@@ -317,7 +322,7 @@ my-project/
 
 Needs Claude Code and Node.js. The plugin also needs access to github.com, and probably git. No clone of this repository is needed.
 
-1. Open [SETUP-PROMPT.md](SETUP-PROMPT.md) and copy the whole file. It holds the profile: the rules, five scripts, three worker types, two skills, three commands and the hooks.
+1. Open [SETUP-PROMPT.md](SETUP-PROMPT.md) and copy the whole file. It holds the profile: the rules, five scripts, three worker types, three skills, three commands and the hooks. If your team's private copy carries a filled Standards Pack, its prompt has an optional step 8 that asks whether to install the team standard.
 2. Paste it into Claude Code on that machine. Claude merges the rules with what is already there, backs up any file before replacing it, adds the hooks with that machine's own home path, installs the Elephant-Goldfish plugin from GitHub if it is missing, and tests the result.
 3. Start a new session.
 
@@ -341,49 +346,100 @@ Paste the latest version of the same prompt again to update a machine.
 | Clean out outdated notes, plans and memories | Type `/sweep` |
 | Set up a project that already has `CLAUDE.md` or `AGENTS.md` | `node ~/.claude/scripts/project-scaffold.mjs --update-claude-md <folder>` (also creates `.hermes.md` unless the project has an `AGENTS.md`) |
 | Check that `CLAUDE.md` and `.hermes.md` share the same rules | `node ~/.claude/scripts/project-scaffold.mjs --check-rules <folder>` (prints nothing when they match) |
+| Add the team standard to a project | Ask Claude, or run `node ~/.claude/scripts/project-scaffold.mjs --add-standards <stacks> <folder>` (use `none` for no stacks) |
+| See what a newer team standard would change in a project | `node ~/.claude/scripts/project-scaffold.mjs --diff-standards <folder>` (writes nothing) |
 | Keep a project out of the automatic setup | Create an empty `.claude/no-scaffold` file in it |
 | Dream more or less often | Set the environment variables `DREAM_MIN_SESSIONS` (default 3) and `DREAM_MIN_HOURS` (default 24) |
 | Be told earlier or later that a conversation is large | Set the environment variable `CONTEXT_WARN_TOKENS` (default 150000). The note after a break starts at 60% of it. |
 | Run a dream now | Type `/dream` when no proposals are waiting |
 
-## Standards Pack (designed, not built yet)
+## Standards Pack
 
 The Standards Pack lets a team write down how it codes and how it works (branching, review, testing, CI, deploy), so that people and agents (Claude Code or Hermes) follow the same rules. It works for any stack. It is optional, both when you install the profile and in each project.
 
-**Status, 2026-12-03:** the design is approved. Nothing below exists in `profile/` yet, and none of the commands below works yet. The spec is [design_draft.md](docs/designs/2026-12-03-standards-pack-template/design_draft.md). It replaces an earlier .NET-only design ([2026-12-03-code-standards](docs/designs/2026-12-03-code-standards/design_draft.md)), which was approved but never built and is now marked Superseded.
+This repository ships the pack **blank**: headings and reading rules, no team content, no tool or vendor names. A team fills it in its own private copy. The full spec, with every decision, is [design_draft.md](docs/designs/2026-12-03-standards-pack-template/design_draft.md) in [docs/designs/2026-12-03-standards-pack-template/](docs/designs/2026-12-03-standards-pack-template/). It replaces an earlier .NET-only design ([2026-12-03-code-standards](docs/designs/2026-12-03-code-standards/design_draft.md)), which was never built.
 
-### Where it is in the route
+### Make a private copy
 
-| Step | State |
-| --- | --- |
-| Brief ([concepts_brief.md](docs/designs/2026-12-03-standards-pack-template/concepts_brief.md)) | Approved 2026-12-03 |
-| Spec, two rounds of cold review | Done; every finding fixed or decided by the user ([goldfish_review_report.md](docs/designs/2026-12-03-standards-pack-template/goldfish_review_report.md)). The round 2 fixes were not reviewed again (two rounds at most). |
-| Your approval of the spec | Given 2026-12-03 |
-| Build, in three phases (scripts, then template and skill, then setup prompt and README) | Not started |
+Fill the pack only in a private copy, never in this public repository. **A GitHub fork of a public repository stays public**, so do not fork. Make a copy instead:
 
-To continue it, ask Claude in a new session to build the approved Standards Pack spec.
+1. Create an empty private repository on your team's host (GitHub, Azure DevOps, GitLab or another).
+2. Clone this repository: `git clone https://github.com/shahirulhafiz/claude-profile.git`
+3. In the clone, rename its remote: `git remote rename origin upstream`
+4. Add your private repository as `origin`: `git remote add origin <private URL>`
+5. Push: `git push -u origin main`
 
-### How it will work
+To take later updates from this repository, run `git pull upstream main`. If `SETUP-PROMPT.md` has a merge conflict, run `node build-prompt.mjs`, which writes it again from the merged sources. If `profile/standards/pack.lock` has one, take one side (`git checkout --theirs profile/standards/pack.lock`) and run the build. The build refuses a lock it cannot read, so a broken lock cannot skip the version check.
 
-1. **This repository ships the pack blank.** It has headings and the reading rules, and no team content. It is public, so a team never fills it here.
-2. **A team makes a private copy of the profile and fills the pack there.** GitHub keeps a fork of a public repository public, so the copy is a new private repository with this one as `upstream`. One person asks Claude to set up the team standard, and the `standards` skill interviews them, one question at a time. Each answer becomes a rule with an ID such as `STD-ERR-002`, marked `Status: decided` (with who decided it and when) or `Status: open` ("not sure yet"). Stack-specific rules go in their own file per stack.
-3. **The team's setup prompt carries it.** `node build-prompt.mjs` adds the pack to the copy's `SETUP-PROMPT.md` only when at least one rule is decided. Setup shows the version, stacks and rule counts, and installs it to `~/.claude/standards/` only if you say yes.
-4. **A project opts in.** Ask Claude to add the team standard to the project. It runs `project-scaffold.mjs --add-standards <stacks> <folder>`, which copies the shared file and the project's stacks into `standards/` (never overwriting a file), creates `standards/waivers.md`, and adds one line to the shared rules block in `CLAUDE.md` and `.hermes.md`. This is the one place the scaffold edits an existing `.hermes.md`, and only inside that block. Commit `standards/`, so CI, reviewers and people without the profile see the same rules.
+### Fill it
+
+In the private copy, ask Claude to set up the team standard. The `standards` skill checks that `origin` is not public, asks who is deciding, then interviews you one question at a time: shared topics, the five process areas, then each stack. Each answer becomes a rule with an ID such as `STD-ERR-002`, marked `Status: decided` (with who decided it and when) or `Status: open` ("not sure yet"). Stack rules go in `profile/standards/stacks/<stack>.md`.
+
+Then the build runs:
+
+```powershell
+node build-prompt.mjs
+```
+
+It writes `profile/standards/pack.lock`, which holds a hash and a "changed in" version for each pack file, and rebuilds `SETUP-PROMPT.md`. When a pack file changes, you must raise `Pack version` in `standards.md`, or the build fails and names the file. The skill does this for you at the end of the interview.
+
+### How it installs
+
+`SETUP-PROMPT.md` always carries the `standards` skill (File 16). Only when the pack is filled (at least one line that is exactly `Status: decided`) does it also carry the pack files (Files 17 onward) and an optional **step 8**. Step 8 shows the version, stacks and rule counts, and writes the pack to `~/.claude/standards/` only if you say yes. A blank pack never reaches a teammate.
+
+### Add it to a project
+
+Ask Claude to add the team standard to the project. It suggests stacks from the files in the project, asks you to confirm, and runs:
+
+```powershell
+node ~/.claude/scripts/project-scaffold.mjs --add-standards <stacks> <folder>
+```
+
+`<stacks>` is a comma-separated list such as `python,react`, or `none` for the shared file only. The script copies the shared file and your stacks into `standards/` (never overwriting a file; a later run on the same version only adds the new stacks' entries to `standards/pack.lock`), writes `standards/pack.lock` and `standards/waivers.md` with its header, and adds one line to the shared rules block in `CLAUDE.md` and `.hermes.md`. Commit `standards/`, so CI, reviewers and people without the profile see the same rules.
 
 ### What agents do with it
 
 - A **decided** rule wins over the existing code: new code follows it, and the agent names existing code that breaks it. This is the one exception to "follow the app", written into the global rules, the project's rules line and `/sweep`.
 - An **open** rule, or anything the standard doesn't cover: follow the existing code, as before.
-- A line in `standards/waivers.md` (`<rule ID> | <scope> | <reason> | <YYYY-MM-DD>`) lifts one rule for one place.
-- When a stack file names a check command, the agent runs it before calling work done and reports what it printed. A check that is empty, missing or failed to run is "not verified", never a pass.
+- A line in `standards/waivers.md` lifts one rule for one place.
+- When a stack file names a check command, the agent runs it before calling work done and reports what it printed. A check that is empty, missing or failed to run is "not verified", never a pass. Work whose check failed or is "not verified" stays in progress until a person checks it.
 
 ### When the standard changes
 
-A generated `pack.lock` records a version for each file. When a project's copy falls behind the installed pack, the session briefing names the files that changed. `project-scaffold.mjs --diff-standards <folder>` shows the differences and writes nothing. A person copies the update in by hand.
+The session briefing compares the project's `standards/pack.lock` with the installed one. It prints nothing when the project is up to date, and one of these lines (shortened here) when it is not:
+
+- **Behind:** `Standards: this project's copy is version N; the installed team standard is version M. Changed since then: stacks/python.md (version M) ...` Copy those files and `standards/pack.lock` in by hand.
+- **Newer:** `... this machine has version M. The team's setup prompt is newer; re-run it to update this machine.`
+- **Edited locally:** `Standards: standards/<file> no longer matches standards/pack.lock, so it was edited in this project.` Changes to the team standard go to the team's profile, not to the project copy.
+- **Damaged copy:** `Standards: standards/pack.lock can't be read, so this project's copy can't be compared with the team standard.` Copy `pack.lock` again from the installed pack.
+
+To see what a hand copy would change, run:
+
+```powershell
+node ~/.claude/scripts/project-scaffold.mjs --diff-standards <folder>
+```
+
+It only reads. Lines starting `-` are the project's copy and lines starting `+` are the installed pack.
+
+### Write a waiver
+
+A deliberate exception goes in the project's `standards/waivers.md`, one line per waiver:
+
+```text
+<rule ID> | <scope> | <reason> | <YYYY-MM-DD>
+STD-TEST-001 | src/legacy/ | no test harness yet | 2026-12-03
+```
+
+The scope is a file path, a folder ending in `/`, or `*` for the whole project. A waiver lifts one decided rule for the place it names. The file belongs to the project, and an update of the standard never replaces it.
 
 ### Keeping a filled standard private
 
-The interview stops and asks if the repository is public, or if it can't tell (any remote not on GitHub counts as "can't tell"). The build refuses a filled pack in a clone of this public repository. A pull-request check here fails any pull request that adds a filled pack. That stops the merge, but not the exposure, because the fork behind such a pull request is already public. **If you contribute back to this repository, leave `profile/standards/` out of your pull request.**
+There are two guards, and neither covers every path.
+
+- **The build guard.** `node build-prompt.mjs` refuses to build a filled pack when `origin` is this public repository. It catches a pack filled in a plain clone. It cannot see a pull request from a public fork, because that build never runs against this `origin`.
+- **The pull-request check.** `.github/workflows/standards-blank.yml` fails a pull request to this repository that adds a decided rule or a `pack.lock`. It stops the merge, **not the exposure**: the fork behind the pull request is already public, so the filled pack is readable there before the check runs.
+
+Only leaving `profile/standards/` out of your pull request prevents the exposure. See [Contributing](#contributing). The interview also stops and asks if `origin` is public, or if it cannot tell (any remote not on GitHub counts as "cannot tell").
 
 ## What else is possible
 
@@ -495,11 +551,14 @@ One thing noticed and left as it is: a dream started inside a session also reads
 | `profile/settings.hooks.json` | merged into `~/.claude/settings.json` | The two session-start hooks, the context check that runs when you send a message, and the model check that runs before each subagent call. |
 | `profile/skills/sweep/SKILL.md` | `~/.claude/skills/sweep/` | The `/sweep` skill. |
 | `profile/skills/dream/SKILL.md` | `~/.claude/skills/dream/` | The `/dream` skill. |
+| `profile/skills/standards/SKILL.md` | `~/.claude/skills/standards/` | The `standards` skill: fills the Standards Pack in a private copy, adds it to a project, shows what changed. |
+| `profile/standards/` | `~/.claude/standards/` (optional, step 8) | `standards.md`, the blank team standard. A filled private copy also has `stacks/` and `pack.lock`; the public repository never does. Only a filled pack goes into the setup prompt. |
+| `.github/workflows/standards-blank.yml` | stays here | Fails a pull request to the public repository that adds a decided rule or a `pack.lock`. See [Contributing](#contributing). |
 | `profile/commands/route.md` | `~/.claude/commands/` | Sorts a request for a change into a route. |
 | `profile/commands/design.md` | `~/.claude/commands/` | The full design route: spec, review, approval. |
 | `profile/commands/build.md` | `~/.claude/commands/` | The build route: builds an approved spec, tests and reviews it. |
 | `build-prompt.mjs` | stays here | Rebuilds `SETUP-PROMPT.md` from `profile/`. |
-| `docs/designs/` | stays here | The approved checklist for each change, with what its reviews found. The newest is `2026-12-03-standards-pack-template/`, the approved Standards Pack spec (not built yet), which supersedes `2026-12-03-code-standards/`; earlier ones carry a date in their name, except `egm_lite_checklist.md` and `egm_lite_alternatives.md`. |
+| `docs/designs/` | stays here | The approved checklist for each change, with what its reviews found. The newest is `2026-12-03-standards-pack-template/`, the Standards Pack spec, which supersedes `2026-12-03-code-standards/`; earlier ones carry a date in their name, except `egm_lite_checklist.md` and `egm_lite_alternatives.md`. |
 
 The Elephant-Goldfish plugin is not in this table: the setup prompt installs it from GitHub, and no copy is kept here.
 
@@ -507,15 +566,29 @@ The Elephant-Goldfish plugin is not in this table: the setup prompt installs it 
 
 `profile/` is the source. `SETUP-PROMPT.md` is generated from it.
 
-1. Edit the files in `profile/`. Or ask Claude: "copy my current `~/.claude/CLAUDE.md`, the five scripts, the three files in `~/.claude/agents/`, the two skills and the three commands in `~/.claude/commands/` into `profile/` and show me the diff". The plugin is not copied: to change which plugin the setup installs, edit the plugin step in `build-prompt.mjs`.
+1. Edit the files in `profile/`. Or ask Claude: "copy my current `~/.claude/CLAUDE.md`, the five scripts, the three files in `~/.claude/agents/`, the three skills and the three commands in `~/.claude/commands/` into `profile/` and show me the diff". The plugin is not copied: to change which plugin the setup installs, edit the plugin step in `build-prompt.mjs`.
 2. Run `node build-prompt.mjs` to rebuild the prompt.
 3. Commit both.
 
 Keep secrets out: no tokens, no `settings.json` from a real machine, no memory files, no session digests.
 
+## Contributing
+
+This repository is public and its Standards Pack must stay blank.
+
+- **Leave `profile/standards/` out of pull requests** to this repository. Fill the pack only in a [private copy](#make-a-private-copy), never in a fork or a clone that points at this repository.
+- **The build refuses a filled pack** when `origin` is this public repository.
+- **A check fails the pull request.** `.github/workflows/standards-blank.yml` fails any pull request that adds a decided rule (a line that is exactly `Status: decided`) or `profile/standards/pack.lock`. It stops the merge, not the exposure: the fork behind a pull request is already public. See [Keeping a filled standard private](#keeping-a-filled-standard-private).
+
 ## Change log
 
 Newest first. Paste the latest [SETUP-PROMPT.md](SETUP-PROMPT.md) into Claude Code to bring a machine up to date.
+
+### 2026-12-03
+
+- **Added the Standards Pack.** A blank, stack-agnostic team standard that a team fills in a private copy, installs through an optional step of the setup prompt, and adds to a project with `project-scaffold.mjs --add-standards`. See [Standards Pack](#standards-pack) and the spec in [2026-12-03-standards-pack-template](docs/designs/2026-12-03-standards-pack-template/design_draft.md).
+- **Setup prompt.** It now holds 16 files: the `standards` skill is File 16. A filled pack adds Files 17 onward and an optional step 8. The public prompt never carries the blank pack.
+- **Reinstalling?** The global `CLAUDE.md` has an exception in its "Notes, plans and the app" section for projects with a team standard. Take the new section when setup step 1 asks.
 
 ### 2026-11-30, second change
 
