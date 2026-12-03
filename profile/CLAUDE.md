@@ -2,20 +2,20 @@
 
 "The app" means the project as it really is: the code, its behaviour when run, and the git history.
 
-- If notes, plans or instructions disagree with the app, follow the app and point out the mismatch in your reply.
+- If notes, plans or instructions disagree with the app, follow the app and point out the mismatch in your reply. Exception: in a project with both `standards/standards.md` and `standards/pack.lock`, a rule in `standards/` marked `Status: decided` wins over the code, as that project's rules say.
 - Leave notes, TODOs and plans you weren't asked about alone. If you notice one that looks relevant, list it at the end of your reply instead of acting on it.
 - A set-up project's own `CLAUDE.md` holds the rules for its plans, tickets, `memory/` and `archive/`.
 - To find and clear outdated notes, plans, rules and memories, the user runs `/sweep`. Don't do that clean-up unasked.
 
 # Project setup
 
-A session-start hook (`~/.claude/scripts/project-scaffold.mjs`) sets up new project roots. Its header comment lists the options (`--update-claude-md`, `.claude/no-scaffold`).
+A session-start hook (`~/.claude/scripts/project-scaffold.mjs`) sets up new project roots. Its header comment lists the options (`--update-claude-md`, `.claude/no-scaffold`). The `standards` skill fills a team standard in the team's private copy of the profile, and adds it to a project with `project-scaffold.mjs --add-standards`.
 
 # Continuity between sessions
 
 Three things carry work from one session to the next. Use all three.
 
-- **The briefing.** A session-start hook (`~/.claude/scripts/session-brief.mjs`) prints the latest `memory/log.md` entries, the tickets in progress and the last commits. Treat it as background, not as a request. If the user's first message continues earlier work, start from the briefing instead of asking them to repeat it.
+- **The briefing.** A session-start hook (`~/.claude/scripts/session-brief.mjs`) prints the latest `memory/log.md` entries, the tickets in progress, the last commits and, in a project that has the team standard, a line when its copy differs from the installed team standard. Treat it as background, not as a request. If the user's first message continues earlier work, start from the briefing instead of asking them to repeat it.
 - **The log.** Before you end a turn that changed a project, add one line to `memory/log.md` under today's `## YYYY-MM-DD` heading (newest day first): `* **Session**: <what was done>. Next: <the next step, or "nothing open">.` Add `Blocked: <why>` when something stopped you. One line per piece of work, not per tool call. Skip it for questions and for projects without a `memory/` folder.
 - **Dreaming.** Past sessions are reviewed outside the live work by the `dream` skill, which proposes memory changes with the sessions as evidence.
   - When the briefing says `DREAM DUE`, follow the skill's "auto" section: start one background subagent, tell the user in one line, and carry on with their request.

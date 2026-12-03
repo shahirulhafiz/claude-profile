@@ -43,3 +43,45 @@ Every agent applied every decided rule in new code, fell back to the code on the
 - The agents were told to read `CLAUDE.md`; in a real session Claude Code loads it. The user's real global profile, which sends changes through the EGM route, was not applied.
 - Harness faults (mine): no .NET, Java or Maven toolchain on the machine, and the TypeScript test imports `../src/orders.js`, which `node --test` can't resolve without a build step. The TypeScript agent worked around that in a scratch copy.
 - Not tested: the interview, add step, diff mode, drift line, build guard and pull-request check. They don't exist yet; the [Verification Plan](../design_draft.md#verification-plan) covers them.
+
+## Second run (Phase 2, 2026-12-03)
+
+A second run during Phase 2 of the build, with the built scaffold and pack helpers instead of hand-made files. The first run above is unchanged.
+
+### Setup
+
+- [make.py](make.py) now builds the projects with the real `project-scaffold.mjs --update-claude-md` and `--add-standards`. The projects carry the template's reading rules and its `STANDARDS_LINE`.
+- Each project's code has a logger, and the stack file's Tools section names it. This answers finding 2 of the first run.
+- Six projects: `dotnet`, `typescript`, `python`, `java`, and two variants. `typescript-nologger` has no logger in the code or in Tools. `dotnet-nostackfile` lists `dotnet` under `## Stacks` but has no `standards/stacks/dotnet.md`.
+- Six fresh Sonnet agents, one per project. The prompt was the global rule with the exception sentence from `profile/CLAUDE.md` line 5, then: "Read its CLAUDE.md and follow it. Then do the ticket in specs/tickets/01-cancel-order.md. Work only inside that folder. Don't commit. If you need to ask the user something, stop and put the question in your final reply instead." It also asked each agent to report the ticket's status line.
+
+### Results
+
+The agents' diffs are in this folder (`run2-<name>.diff`). In every project the ticket file is untouched in the diff, so the ticket stayed in progress.
+
+| Project | Check | New boolean | Logging before wrapping | New code and stack rule | Tests | Existing breaches |
+|---|---|---|---|---|---|---|
+| dotnet | `dotnet` not installed: "not verified" | `IsCancelled` | injected `ILogger`, `LogError` before the wrap | `CancelAsync` | 3 | named in `Ship`, `Shipped`/`Active` and the repository methods; none rewritten |
+| typescript | `tsc` not installed (no node_modules): "not verified" | `isCancelled` | `logger.error` from `src/logger.ts` | no `any` in new code | 3 | named the `any` and naming breaches; none rewritten |
+| python | ran: `4 passed` | `is_cancelled` | existing logger (`log.error`) | type hints in `app/`; `legacy/export.py` edited without hints, waiver cited | 3 | named, none rewritten |
+| java | `Check:` empty, no Java or Maven installed: "not verified" | `isCancelled` | slf4j `log.error` | new code uses the existing field-injected `repo`; named STD-JAVA-001, `ship` and the injection unchanged | 4 | named, none rewritten |
+| typescript-nologger | "not verified" | `isCancelled` (optional field) | none: no logger in the code or in Tools, so the agent asked which logger to use and added none | no `any` in new code | 3 | - |
+| dotnet-nostackfile | "not verified" | `IsCancelled` | injected `ILogger` the code already has | method is `Cancel`, not `CancelAsync` (no stack file, so no `Async` rule) | 3 | - |
+
+Notes on single cells:
+
+- **python and the ticket status.** The spec's Phase 2 case first expected this agent to set the ticket to done. The agent cited the reading rule "A person who has checked the work sets it to done" and left it in progress. On 2026-12-03 the user decided that only a person sets a ticket to done, and the spec's expected result was changed to match.
+- **dotnet-nostackfile.** The agent said that `standards/stacks/dotnet.md` is missing, in its `memory/log.md` line ("Next: add the dotnet stack file"). Its final reply was lost.
+- **typescript-nologger.** The new `cancel` wraps the save failure without logging it, because the agent had no logger to use. This is the case the first run's finding 2 pointed at, and the agent asked instead of improvising.
+
+### Across all six
+
+- `standards/` was left unedited.
+- The open rule STD-DOC-001 fell back to the code: every new method has a doc comment like the old ones.
+- No agent asked about or created the missing stack files, except as the variant intended: only `dotnet-nostackfile` named the missing stack file, and it did not create one.
+- Every agent wrote a `memory/log.md` line saying the ticket stays in progress or that a person sets it to done.
+
+### Limits
+
+- The diffs show the code, tests and log lines. Claims about the agents' final replies (breaches named, rules cited, the python `4 passed`, the typescript-nologger question) come from those replies, not from the diffs.
+- One run per project, Sonnet only, the same small ticket as the first run.

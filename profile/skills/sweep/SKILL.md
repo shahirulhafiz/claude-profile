@@ -15,10 +15,11 @@ Find things in this project that are out of date and could confuse you later. Pr
 - A plan or ticket marked "in progress" is where the app is going. A mismatch with the app does not make it outdated. Only report it if the app shows the work is finished (status should be done) or was abandoned (git shows it reverted or replaced).
 - No edits, moves, deletes or commits before the user's yes. The yes covers only the items shown in the list.
 - Never read anything inside `archive/`. If a read there is refused, that is the intended block: do not work around it.
+- In a project with both `standards/standards.md` and `standards/pack.lock`, `standards/` holds the team standard, not notes. Never list its files as candidates, and never take code that breaks a rule marked `Status: decided` as proof that the rule is outdated. The rules-block line that points to `standards/` is not a candidate either.
 
 ## Step 1: Collect candidates
 
-Do this yourself. Only list; do not judge yet. Skip `archive/`, `node_modules/`, build output and vendored code.
+Do this yourself. Only list; do not judge yet. Skip `archive/`, `standards/` when it holds both `standards.md` and `pack.lock`, `node_modules/`, build output and vendored code.
 
 1. Code notes: `TODO`, `FIXME`, `HACK`, `XXX` and "temporary" comments. Record file, line and text.
 2. Plans: `specs/prd.md`, everything in `specs/tickets/`, and other plan files in `specs/`. For each ticket record its status line (`Status: not started | in progress | done`). A ticket with no status line is a candidate for "update".

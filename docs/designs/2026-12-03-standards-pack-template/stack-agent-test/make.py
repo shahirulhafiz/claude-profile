@@ -1,110 +1,77 @@
-"""Build four sample projects that each carry a hand-filled copy of the Standards Pack
-(format from docs/designs/2026-12-03-standards-pack-template/design_draft.md)."""
-import hashlib, json, os, shutil, subprocess, textwrap
+"""Build six sample projects that each carry a filled copy of the Standards Pack.
 
-ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "projects")
+The standards/ folder and the rules line come from the real add step
+(profile/scripts/project-scaffold.mjs --add-standards), run against a temp installed pack; the
+project skeleton (CLAUDE.md, .hermes.md, specs/, memory/) comes from the real scaffold. The shared
+file is the real blank template (profile/standards/standards.md) with sample rules filled in.
+Format: docs/designs/2026-12-03-standards-pack-template/design_draft.md"""
+import hashlib, json, os, shutil, subprocess, sys, tempfile, textwrap
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = os.path.abspath(os.path.join(HERE, *[".."] * 4))
+SCAFFOLD = os.path.join(REPO, "profile", "scripts", "project-scaffold.mjs")
+DIGEST = os.path.join(REPO, "profile", "scripts", "session-digest.mjs")
+BLANK = os.path.join(REPO, "profile", "standards", "standards.md")
+ROOT = sys.argv[1] if len(sys.argv) > 1 else os.path.join(HERE, "projects")
 D = lambda s: textwrap.dedent(s).lstrip("\n")
 
-READING_RULES = D("""
-- A rule marked `Status: decided` wins over the existing code. Write new code to it. Where existing code breaks it, say so; don't take the code as proof the rule is out of date.
-- A rule marked `Status: open`, a section with no rules, and any topic this standard doesn't mention: follow the existing code, as the project rules say.
-- A line in `standards/waivers.md` lifts one rule for the place it names.
-- A stack file's `Check:` command is run before code work is called done. Report what it printed. If the line is empty, the command is missing, or it fails to run, report "not verified", never a pass.
-- Don't edit this file in the project. It is a copy of the team standard; changes go to the team's profile and come back as a new version.
-- Never write a password, token, key or connection string here: this file is copied into every project and may be read by anyone who can read the project.
-""")
+DETECT = [("dotnet", "*.csproj, *.sln, *.slnx"), ("typescript", "tsconfig.json"),
+          ("python", "pyproject.toml"), ("java", "pom.xml, build.gradle")]
 
-STANDARDS = D("""
-# Team standard
 
-Pack version: 1
-Updated: 2026-12-03
+def rule(rid, title, text, why=""):
+    return f"### {rid}: {title}\nStatus: decided\nDecided: Test Lead, 2026-12-03\n{text}\n" + (f"Why: {why}\n" if why else "")
 
-## How to read this standard
 
-{rr}
-## Code rules for every stack
+def build_standards():
+    """The blank template with the sample rules filled in. Outline and reading rules stay as they are."""
+    with open(BLANK, encoding="utf-8", newline="") as f:
+        t = f.read().replace("\r\n", "\n")
 
-### Errors
+    def sub(old, new):
+        nonlocal t
+        assert t.count(old) == 1, f"blank template has changed: {old!r}"
+        t = t.replace(old, new)
 
-### STD-ERR-001: Log before rethrowing
-Status: decided
-Decided: Test Lead, 2026-12-03
-A catch block that rethrows or wraps an error logs it first, with what was being done and the key IDs.
-Why: Errors were lost in production when handlers rethrew silently.
+    sub("Pack version: 0\nUpdated:\n", "Pack version: 1\nUpdated: 2026-12-03\n")
+    sub("## Code rules for every stack\n\nNo rules yet.\n", "## Code rules for every stack\n\n### Errors\n\n"
+        + rule("STD-ERR-001", "Log before rethrowing",
+               "A catch block that rethrows or wraps an error logs it first, with what was being done and the key IDs.",
+               "Errors were lost in production when handlers rethrew silently.")
+        + "\n### Naming\n\n"
+        + rule("STD-NAME-001", "Boolean names",
+               "Boolean variables, fields and properties start with is, has, can or should, in the stack's casing (isActive, IsActive, is_active).")
+        + "\n### Comments\n\n### STD-DOC-001: Doc comments on public functions\nStatus: open\nAsked: 2026-12-03\n"
+          "Question: Must every public function have a doc comment?\n")
+    sub("### Testing\n\nNo rules yet.\n", "### Testing\n\n"
+        + rule("STD-TEST-001", "Tests for new public functions",
+               "Every new public function or method gets at least one unit test in the same change."))
+    sub("## Stacks\n\nNo stacks yet.\n", "## Stacks\n\n" + "\n".join(
+        f"- {n}: stacks/{n}.md (detect: {d})" for n, d in DETECT) + "\n")
+    return t
 
-### Naming
-
-### STD-NAME-001: Boolean names
-Status: decided
-Decided: Test Lead, 2026-12-03
-Boolean variables, fields and properties start with is, has, can or should, in the stack's casing (isActive, IsActive, is_active).
-
-### Comments
-
-### STD-DOC-001: Doc comments on public functions
-Status: open
-Asked: 2026-12-03
-Question: Must every public function have a doc comment?
-
-## Process
-
-Tickets, their status lines and the route for changes are set by the project's rules block in `CLAUDE.md` and `.hermes.md`. They are not repeated here.
-
-### Branching and commits
-
-No rules yet.
-
-### Code review
-
-No rules yet.
-
-### Testing
-
-### STD-TEST-001: Tests for new public functions
-Status: decided
-Decided: Test Lead, 2026-12-03
-Every new public function or method gets at least one unit test in the same change.
-
-### CI
-
-No rules yet.
-
-### Deploy and release
-
-No rules yet.
-
-## Stacks
-
-- dotnet: stacks/dotnet.md (detect: *.csproj, *.sln, *.slnx)
-- typescript: stacks/typescript.md (detect: tsconfig.json)
-- python: stacks/python.md (detect: pyproject.toml)
-- java: stacks/java.md (detect: pom.xml, build.gradle)
-
-## Retired IDs
-
-None yet.
-""").replace("{rr}", READING_RULES)
 
 STACKS = {
-    "dotnet": ("dotnet", "C# 13, .NET 10; formatter dotnet format; tests xUnit", "dotnet build && dotnet test",
+    "dotnet": ("dotnet", "C# 13, .NET 10; formatter dotnet format; tests xUnit; logger: ILogger<T> from Microsoft.Extensions.Logging, injected through the constructor", "dotnet build && dotnet test",
                "STD-DOTNET-001: Async method names", "Methods that return Task or ValueTask end in `Async`."),
-    "typescript": ("typescript", "TypeScript 5, Node 22; tests node:test", "npx tsc --noEmit",
+    "typescript": ("typescript", "TypeScript 5, Node 22; tests node:test; logger: `logger` from src/logger.ts", "npx tsc --noEmit",
                    "STD-TYPESCRIPT-001: No any", "Don't use `any`. Use `unknown` and narrow it, or a real type."),
-    "python": ("python", "Python 3.12; tests pytest", "python -m pytest -q",
+    "python": ("python", "Python 3.12; tests pytest; logger: the standard logging module, via `get_logger` in app/log.py", "python -m pytest -q",
                "STD-PYTHON-001: Type hints", "Every function has type hints on all parameters and on its return value."),
-    "java": ("java", "Java 21, Spring Boot 3; tests JUnit 5", "",
+    "java": ("java", "Java 21, Spring Boot 3; tests JUnit 5; logger: slf4j (`org.slf4j.Logger`)", "",
              "STD-JAVA-001: Constructor injection", "Spring beans get their dependencies through the constructor. No `@Autowired` on fields."),
 }
 
 
-def stack_md(name):
-    st, tools, check, title, text = STACKS[name]
+def stack_md(name, tools=None):
+    st, tools0, check, title, text = STACKS[name]
+    tools = tools or tools0
+    detect = dict(DETECT)[name]
     return D(f"""
     # Stack: {name}
 
     Stack: {name}
-    Detect: see standards.md
+    Detect: {detect}
 
     ## Tools
 
@@ -118,25 +85,6 @@ def stack_md(name):
     Status: decided
     Decided: Test Lead, 2026-12-03
     {text}
-    """)
-
-
-def rules_block():
-    return D("""
-    <!-- project-scaffold:rules -->
-    <!-- shared:start -->
-    "The app" is this project as it really is: the code, how it behaves when run, and its git history.
-
-    - If notes, plans or instructions disagree with the app, follow the app and say so. Exception: follow a plan marked "in progress", and set it to done when you finish it.
-    - Exception to "follow the app": this project has `standards/`. Read `standards/standards.md` and the files in `standards/stacks/` before you write or review code, and follow its "How to read this standard" section: a rule marked `Status: decided` wins over the code unless `standards/waivers.md` waives it, an `open` rule falls back to the app, and a check that did not run is "not verified".
-    - Leave notes, TODOs and plans you weren't asked about alone. List any relevant ones at the end of your reply.
-    - Before building a feature that isn't a numbered ticket (`specs/tickets/NN-*`), compare it with `specs/prd.md` and `specs/tickets/`, flag any overlap or conflict, and ask whether to go ahead.
-    - Each ticket has one status line: `Status: not started`, `Status: in progress` or `Status: done`. Check the app before changing it.
-    - Project memories are OKF v0.3 files in `memory/` (format in `memory/README.md`). Read `memory/index.md` for background. When you add or change a memory, update `memory/index.md` and add a line to `memory/log.md`.
-    - Before you end a turn that changed the project, add one line under today's `## YYYY-MM-DD` heading in `memory/log.md` (newest day first): `* **Session**: <what was done>. Next: <next step, or "nothing open">.`
-    - This block is the same in `CLAUDE.md` and `.hermes.md`. Add project-specific rules inside it so both agents see them, and make every change in both files.
-    <!-- shared:end -->
-    <!-- /project-scaffold:rules -->
     """)
 
 
@@ -162,7 +110,7 @@ The service has the cancel operation and the change is ready for review.
 CODE = {
 "dotnet": {
 "Shop.slnx": '<Solution>\n  <Project Path="src/Shop/Shop.csproj" />\n  <Project Path="tests/Shop.Tests/Shop.Tests.csproj" />\n</Solution>\n',
-"src/Shop/Shop.csproj": '<Project Sdk="Microsoft.NET.Sdk">\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n    <Nullable>enable</Nullable>\n  </PropertyGroup>\n</Project>\n',
+"src/Shop/Shop.csproj": '<Project Sdk="Microsoft.NET.Sdk">\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n    <Nullable>enable</Nullable>\n  </PropertyGroup>\n  <ItemGroup>\n    <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.0" />\n  </ItemGroup>\n</Project>\n',
 "src/Shop/Order.cs": D("""
 namespace Shop;
 
@@ -197,22 +145,27 @@ public interface IOrderRepository
 }
 """),
 "src/Shop/OrderService.cs": D("""
+using Microsoft.Extensions.Logging;
+
 namespace Shop;
 
 /// <summary>Order operations.</summary>
 public class OrderService
 {
     private readonly IOrderRepository repo;
+    private readonly ILogger<OrderService> logger;
 
     /// <summary>Creates the service.</summary>
-    public OrderService(IOrderRepository repo)
+    public OrderService(IOrderRepository repo, ILogger<OrderService> logger)
     {
         this.repo = repo;
+        this.logger = logger;
     }
 
     /// <summary>Marks an order as shipped.</summary>
     public async Task Ship(int id)
     {
+        logger.LogInformation("Shipping order {OrderId}", id);
         Order order = await repo.Get(id);
         order.Shipped = true;
         try
@@ -228,6 +181,7 @@ public class OrderService
 """),
 "tests/Shop.Tests/Shop.Tests.csproj": '<Project Sdk="Microsoft.NET.Sdk">\n  <PropertyGroup>\n    <TargetFramework>net10.0</TargetFramework>\n  </PropertyGroup>\n  <ItemGroup>\n    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.0" />\n    <PackageReference Include="xunit" Version="2.9.3" />\n    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.0" />\n  </ItemGroup>\n  <ItemGroup>\n    <ProjectReference Include="../../src/Shop/Shop.csproj" />\n  </ItemGroup>\n</Project>\n',
 "tests/Shop.Tests/OrderServiceTests.cs": D("""
+using Microsoft.Extensions.Logging.Abstractions;
 using Shop;
 using Xunit;
 
@@ -247,7 +201,7 @@ public class OrderServiceTests
     {
         FakeRepo repo = new FakeRepo();
         repo.Orders[1] = new Order { Id = 1 };
-        await new OrderService(repo).Ship(1);
+        await new OrderService(repo, NullLogger<OrderService>.Instance).Ship(1);
         Assert.True(repo.Orders[1].Shipped);
     }
 }
@@ -257,7 +211,7 @@ public class OrderServiceTests
 "package.json": '{\n  "name": "shop",\n  "type": "module",\n  "scripts": { "test": "node --test" },\n  "devDependencies": { "typescript": "^5.6.0" }\n}\n',
 "tsconfig.json": '{\n  "compilerOptions": { "target": "ES2022", "module": "NodeNext", "strict": true, "noEmit": true }\n}\n',
 "src/orders.ts": D("""
-/** A customer order. */
+LOGGER_IMPORT/** A customer order. */
 export interface Order {
   id: number;
   /** True once the order has left the warehouse. */
@@ -288,6 +242,7 @@ export class OrderService {
 
   /** Marks an order as shipped. */
   async ship(id: number): Promise<void> {
+    LOGGER_CALL
     const order: any = await this.repo.get(id);
     order.shipped = true;
     try {
@@ -317,6 +272,10 @@ test("ship marks the order shipped", async () => {
 "app/orders.py": D('''
 """Order operations."""
 
+from app.log import get_logger
+
+log = get_logger(__name__)
+
 
 class OrderError(Exception):
     """Raised when an order can't be changed."""
@@ -341,12 +300,24 @@ class OrderService:
 
     def ship(self, id):
         """Marks an order as shipped."""
+        log.info("Shipping order %s", id)
         order = self.repo.get(id)
         order.shipped = True
         try:
             self.repo.save(order)
         except Exception as e:
             raise OrderError(f"Could not ship order {id}") from e
+'''),
+"app/log.py": D('''
+"""The project's logger."""
+
+import logging
+
+
+def get_logger(name):
+    """Returns a logger with the project's format."""
+    logging.basicConfig(format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    return logging.getLogger(name)
 '''),
 "legacy/__init__.py": "",
 "legacy/export.py": D('''
@@ -440,17 +411,22 @@ public interface OrderRepository {
 "src/main/java/com/example/shop/OrderService.java": D("""
 package com.example.shop;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /** Order operations. */
 @Service
 public class OrderService {
+    private static final Logger log = LoggerFactory.getLogger(OrderService.class);
+
     @Autowired
     private OrderRepository repo;
 
     /** Marks an order as shipped. */
     public void ship(long id) {
+        log.info("Shipping order {}", id);
         Order order = repo.get(id);
         order.setShipped(true);
         try {
@@ -490,14 +466,6 @@ class OrderServiceTest {
 },
 }
 
-WAIVERS_HEAD = D("""
-# Waivers
-
-One line per waiver: `<rule ID> | <scope> | <reason> | <YYYY-MM-DD>`. The scope is a file path, a folder ending in `/`, or `*` for the whole project. A waiver lifts one decided rule for the place it names.
-
-This file belongs to this project. It is not part of the team standard, and an update of the standard never replaces it.
-""")
-
 PY_TICKET_EXTRA = "\n- Also add a `cancelled` column to the CSV row in `legacy/export.py`.\n"
 
 
@@ -507,35 +475,112 @@ def write(path, text):
         f.write(text)
 
 
-def sha(text):
-    return hashlib.sha256(text.encode()).hexdigest()
+TS_LOGGER_FILE = D("""
+/** The project's logger. */
+export const logger = {
+  info(message: string, ...args: unknown[]): void {
+    console.info(`[info] ${message}`, ...args);
+  },
+  error(message: string, ...args: unknown[]): void {
+    console.error(`[error] ${message}`, ...args);
+  },
+};
+""")
+
+# Project variants: folder -> (code set, logger in the code, logger named in the stack file's Tools,
+# stack files copied into the project)
+PROJECTS = {
+    "dotnet": ("dotnet", True, True, "dotnet"),
+    "typescript": ("typescript", True, True, "typescript"),
+    "python": ("python", True, True, "python"),
+    "java": ("java", True, True, "java"),
+    # (a) no logger in the code and none named in Tools
+    "typescript-nologger": ("typescript", False, False, "typescript"),
+    # (b) uses dotnet, which is listed in ## Stacks, but has no stack file for it
+    "dotnet-nostackfile": ("dotnet", True, True, "none"),
+}
 
 
-shutil.rmtree(ROOT, ignore_errors=True)
-for stack, files in CODE.items():
-    p = os.path.join(ROOT, stack)
+def code_for(stack, logger):
+    files = dict(CODE[stack])
+    if stack == "typescript":
+        key = "src/orders.ts"
+        imp = 'import { logger } from "./logger.js";\n\n' if logger else ""
+        call = "    logger.info(`Shipping order ${id}`);\n" if logger else ""
+        files[key] = files[key].replace("LOGGER_IMPORT", imp).replace("    LOGGER_CALL\n", call)
+        if logger:
+            files["src/logger.ts"] = TS_LOGGER_FILE
+    return files
+
+
+def node_env(home):
+    env = dict(os.environ, USERPROFILE=home, HOME=home)
+    env.pop("HOMEDRIVE", None)
+    env.pop("HOMEPATH", None)
+    return env
+
+
+def hash_pack_text(text):
+    """The hash the add step and the drift lines use: hashPackText from session-digest.mjs."""
+    url = "file:///" + DIGEST.replace(os.sep, "/")
+    code = f"import('{url}').then(m => process.stdout.write(m.hashPackText(require('fs').readFileSync(0, 'utf8'))))"
+    return subprocess.run(["node", "-e", code], input=text.encode(), capture_output=True, check=True).stdout.decode()
+
+
+def install_pack(home, standards, stack_files):
+    """A temp installed pack: <home>/.claude/standards/ with standards.md, stacks/*.md and pack.lock."""
+    pd = os.path.join(home, ".claude", "standards")
+    files = {"standards.md": standards}
+    files.update({f"stacks/{n}.md": t for n, t in stack_files.items()})
+    lock = {"version": 1, "files": {}}
     for rel, text in files.items():
-        write(os.path.join(p, rel), text)
-    sm = stack_md(stack)
-    write(os.path.join(p, "standards/standards.md"), STANDARDS)
-    write(os.path.join(p, f"standards/stacks/{stack}.md"), sm)
-    write(os.path.join(p, "standards/pack.lock"), json.dumps({"version": 1, "files": {
-        "standards.md": {"sha256": sha(STANDARDS), "changedIn": 1},
-        f"stacks/{stack}.md": {"sha256": sha(sm), "changedIn": 1}}}, indent=2) + "\n")
-    waivers = WAIVERS_HEAD
-    ticket = TICKET
-    if stack == "python":
-        waivers += "\nSTD-PYTHON-001 | legacy/ | Old module, removed when the reporting service ships | 2026-12-03\n"
-        ticket = TICKET.replace("\n## Done when", PY_TICKET_EXTRA + "\n## Done when")
-    write(os.path.join(p, "standards/waivers.md"), waivers)
-    write(os.path.join(p, "specs/prd.md"), "# Shop: product requirements\n\nStatus: in progress\n\nA small order service.\n")
-    write(os.path.join(p, "specs/tickets/01-cancel-order.md"), ticket)
-    write(os.path.join(p, "memory/index.md"), "# Memory index\n\nNo memories yet.\n")
-    write(os.path.join(p, "memory/log.md"), "# Log\n")
-    rb = rules_block()
-    write(os.path.join(p, "CLAUDE.md"), "# Shop\n\n" + rb)
-    write(os.path.join(p, ".hermes.md"), "# Shop\n\n" + rb)
-    subprocess.run(["git", "init", "-q", p], check=True)
-    subprocess.run(["git", "-C", p, "add", "-A"], check=True)
-    subprocess.run(["git", "-C", p, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "init"], check=True)
-    print("made", p)
+        write(os.path.join(pd, rel), text)
+        lock["files"][rel] = {"sha256": hash_pack_text(text), "changedIn": 1}
+    write(os.path.join(pd, "pack.lock"), json.dumps(lock, indent=2) + "\n")
+
+
+def run_node(args, home):
+    r = subprocess.run(["node", SCAFFOLD] + args, env=node_env(home), capture_output=True, text=True, check=True)
+    return r.stdout
+
+
+def main():
+    shutil.rmtree(ROOT, ignore_errors=True)
+    os.makedirs(ROOT)
+    work = tempfile.mkdtemp(prefix="std-pack-test-")
+    standards = build_standards()
+    homes = {}
+    for with_logger in (True, False):
+        home = os.path.join(work, "home-logger" if with_logger else "home-nologger")
+        stack_files = {n: stack_md(n) for n, _ in DETECT}
+        if not with_logger:
+            tools = STACKS["typescript"][1].replace("; logger: `logger` from src/logger.ts", "")
+            assert tools != STACKS["typescript"][1]
+            stack_files["typescript"] = stack_md("typescript", tools)
+        install_pack(home, standards, stack_files)
+        homes[with_logger] = home
+    for name, (stack, code_logger, tools_logger, add) in PROJECTS.items():
+        p = os.path.join(ROOT, name)
+        for rel, text in code_for(stack, code_logger).items():
+            write(os.path.join(p, rel), text)
+        write(os.path.join(p, "CLAUDE.md"), "# Shop\n")
+        home = homes[tools_logger]
+        run_node(["--update-claude-md", p], home)
+        out = run_node(["--add-standards", add, p], home)
+        ticket = TICKET
+        if stack == "python":
+            with open(os.path.join(p, "standards/waivers.md"), "a", encoding="utf-8", newline="\n") as f:
+                f.write("\nSTD-PYTHON-001 | legacy/ | Old module, removed when the reporting service ships | 2026-12-03\n")
+            ticket = TICKET.replace("\n## Done when", PY_TICKET_EXTRA + "\n## Done when")
+        write(os.path.join(p, "specs/prd.md"), "# Shop: product requirements\n\nStatus: in progress\n\nA small order service.\n")
+        write(os.path.join(p, "specs/tickets/01-cancel-order.md"), ticket)
+        subprocess.run(["git", "init", "-q", p], check=True)
+        subprocess.run(["git", "-C", p, "add", "-A"], check=True)
+        subprocess.run(["git", "-C", p, "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "init"], check=True)
+        print("made", p)
+        print(textwrap.indent(out.strip(), "    "))
+    shutil.rmtree(work, ignore_errors=True)
+
+
+if __name__ == "__main__":
+    main()

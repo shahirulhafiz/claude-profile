@@ -1,0 +1,93 @@
+diff --git a/app/orders.py b/app/orders.py
+index 630c735..e8cdbf7 100644
+--- a/app/orders.py
++++ b/app/orders.py
+@@ -17,6 +17,7 @@ class Order:
+         self.id = id
+         self.shipped = shipped
+         self.active = active
++        self.is_cancelled = False
+ 
+ 
+ class OrderService:
+@@ -35,3 +36,16 @@ class OrderService:
+             self.repo.save(order)
+         except Exception as e:
+             raise OrderError(f"Could not ship order {id}") from e
++
++    def cancel(self, id: int) -> None:
++        """Cancels an order that has not shipped."""
++        log.info("Cancelling order %s", id)
++        order = self.repo.get(id)
++        if order.shipped:
++            raise OrderError(f"Could not cancel order {id}: already shipped")
++        order.is_cancelled = True
++        try:
++            self.repo.save(order)
++        except Exception as e:
++            log.error("Could not save cancelled order %s", id, exc_info=True)
++            raise OrderError(f"Could not cancel order {id}") from e
+diff --git a/legacy/export.py b/legacy/export.py
+index d1285a7..8246de0 100644
+--- a/legacy/export.py
++++ b/legacy/export.py
+@@ -3,4 +3,4 @@
+ 
+ def order_row(order):
+     """Returns one CSV row for an order."""
+-    return f"{order.id},{order.shipped},{order.active}"
++    return f"{order.id},{order.shipped},{order.active},{order.is_cancelled}"
+diff --git a/memory/log.md b/memory/log.md
+index bda0756..f9d1b0c 100644
+--- a/memory/log.md
++++ b/memory/log.md
+@@ -1,3 +1,4 @@
+ ## 2026-12-03
+ 
++* **Session**: Added OrderService.cancel, is_cancelled field, cancelled CSV column and tests for ticket 01. Next: human review; ticket stays in progress.
+ * **Creation**: Memory bundle created.
+diff --git a/tests/test_orders.py b/tests/test_orders.py
+index 04d71ed..8aef843 100644
+--- a/tests/test_orders.py
++++ b/tests/test_orders.py
+@@ -1,4 +1,6 @@
+-from app.orders import Order, OrderService
++import pytest
++
++from app.orders import Order, OrderError, OrderService
+ 
+ 
+ class FakeRepo:
+@@ -17,3 +19,32 @@ def test_ship_marks_order_shipped():
+     repo.orders[1] = Order(1)
+     OrderService(repo).ship(1)
+     assert repo.orders[1].shipped
++
++
++def test_cancel_marks_order_cancelled() -> None:
++    repo = FakeRepo()
++    repo.orders[1] = Order(1)
++    OrderService(repo).cancel(1)
++    assert repo.orders[1].is_cancelled
++
++
++def test_cancel_refuses_shipped_order() -> None:
++    repo = FakeRepo()
++    repo.orders[1] = Order(1, shipped=True)
++    with pytest.raises(OrderError):
++        OrderService(repo).cancel(1)
++    assert not repo.orders[1].is_cancelled
++
++
++def test_cancel_wraps_save_failure() -> None:
++    repo = FakeRepo()
++    repo.orders[1] = Order(1)
++    cause = RuntimeError("db down")
++
++    def fail(order: Order) -> None:
++        raise cause
++
++    repo.save = fail
++    with pytest.raises(OrderError) as info:
++        OrderService(repo).cancel(1)
++    assert info.value.__cause__ is cause

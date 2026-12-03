@@ -1,0 +1,82 @@
+diff --git a/memory/log.md b/memory/log.md
+index bda0756..cc2d10c 100644
+--- a/memory/log.md
++++ b/memory/log.md
+@@ -1,3 +1,4 @@
+ ## 2026-12-03
+ 
++* **Session**: Added OrderService.cancel with isCancelled field and tests (ticket 01). Check 'npx tsc --noEmit' not verified (typescript not installed); ticket left in progress. Next: install dependencies, run the check, then a person sets 01 to done.
+ * **Creation**: Memory bundle created.
+diff --git a/src/orders.ts b/src/orders.ts
+index dd7c644..843edce 100644
+--- a/src/orders.ts
++++ b/src/orders.ts
+@@ -7,6 +7,8 @@ export interface Order {
+   shipped: boolean;
+   /** False when the customer account is closed. */
+   active: boolean;
++  /** True once the order has been cancelled. */
++  isCancelled: boolean;
+   meta: any;
+ }
+ 
+@@ -40,4 +42,20 @@ export class OrderService {
+       throw new OrderError(`Could not ship order ${id}`, err);
+     }
+   }
++
++  /** Cancels an order that has not shipped yet. */
++  async cancel(id: number): Promise<void> {
++    logger.info(`Cancelling order ${id}`);
++    const order: Order = await this.repo.get(id);
++    if (order.shipped) {
++      throw new OrderError(`Order ${id} is already shipped and can't be cancelled`);
++    }
++    order.isCancelled = true;
++    try {
++      await this.repo.save(order);
++    } catch (err: unknown) {
++      logger.error(`Could not save cancelled order ${id}`, err);
++      throw new OrderError(`Could not cancel order ${id}`, err);
++    }
++  }
+ }
+diff --git a/test/orders.test.ts b/test/orders.test.ts
+index 8e2c186..0ec8952 100644
+--- a/test/orders.test.ts
++++ b/test/orders.test.ts
+@@ -1,10 +1,32 @@
+ import { test } from "node:test";
+ import assert from "node:assert";
+-import { OrderService, type Order, type OrderRepository } from "../src/orders.js";
++import { OrderError, OrderService, type Order, type OrderRepository } from "../src/orders.js";
+ 
+ test("ship marks the order shipped", async () => {
+-  const orders: Record<number, Order> = { 1: { id: 1, shipped: false, active: true, meta: {} } };
++  const orders: Record<number, Order> = { 1: { id: 1, shipped: false, active: true, isCancelled: false, meta: {} } };
+   const repo: OrderRepository = { get: async (id) => orders[id], save: async (o) => { orders[o.id] = o; } };
+   await new OrderService(repo).ship(1);
+   assert.equal(orders[1].shipped, true);
+ });
++
++function makeRepo(order: Order, failSave = false): OrderRepository {
++  return { get: async () => order, save: async () => { if (failSave) throw new Error("db down"); } };
++}
++
++test("cancel marks the order cancelled and saves it", async () => {
++  const order: Order = { id: 2, shipped: false, active: true, isCancelled: false, meta: {} };
++  await new OrderService(makeRepo(order)).cancel(2);
++  assert.equal(order.isCancelled, true);
++});
++
++test("cancel refuses a shipped order", async () => {
++  const order: Order = { id: 3, shipped: true, active: true, isCancelled: false, meta: {} };
++  await assert.rejects(new OrderService(makeRepo(order)).cancel(3), OrderError);
++  assert.equal(order.isCancelled, false);
++});
++
++test("cancel wraps a save failure in OrderError with the cause", async () => {
++  const order: Order = { id: 4, shipped: false, active: true, isCancelled: false, meta: {} };
++  await assert.rejects(new OrderService(makeRepo(order, true)).cancel(4), (e: unknown) =>
++    e instanceof OrderError && e.cause instanceof Error && e.cause.message === "db down");
++});

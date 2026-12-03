@@ -1,0 +1,87 @@
+diff --git a/memory/log.md b/memory/log.md
+index bda0756..73bee60 100644
+--- a/memory/log.md
++++ b/memory/log.md
+@@ -1,3 +1,4 @@
+ ## 2026-12-03
+ 
++* **Session**: Added OrderService.cancel and tests for ticket 01. Not done: no logger for STD-ERR-001, tsc not verified. Next: decide logger, run check, then a person sets ticket done.
+ * **Creation**: Memory bundle created.
+diff --git a/src/orders.ts b/src/orders.ts
+index 5e89475..badadb1 100644
+--- a/src/orders.ts
++++ b/src/orders.ts
+@@ -5,6 +5,8 @@ export interface Order {
+   shipped: boolean;
+   /** False when the customer account is closed. */
+   active: boolean;
++  /** True once the order has been cancelled. Absent on orders saved before cancel existed. */
++  isCancelled?: boolean;
+   meta: any;
+ }
+ 
+@@ -37,4 +39,18 @@ export class OrderService {
+       throw new OrderError(`Could not ship order ${id}`, err);
+     }
+   }
++
++  /** Cancels an order that has not shipped. */
++  async cancel(id: number): Promise<void> {
++    const order: Order = await this.repo.get(id);
++    if (order.shipped) {
++      throw new OrderError(`Could not cancel order ${id}: it is already shipped`);
++    }
++    order.isCancelled = true;
++    try {
++      await this.repo.save(order);
++    } catch (err: unknown) {
++      throw new OrderError(`Could not cancel order ${id}`, err);
++    }
++  }
+ }
+diff --git a/test/orders.test.ts b/test/orders.test.ts
+index 8e2c186..063da0a 100644
+--- a/test/orders.test.ts
++++ b/test/orders.test.ts
+@@ -1,6 +1,6 @@
+ import { test } from "node:test";
+ import assert from "node:assert";
+-import { OrderService, type Order, type OrderRepository } from "../src/orders.js";
++import { OrderService, OrderError, type Order, type OrderRepository } from "../src/orders.js";
+ 
+ test("ship marks the order shipped", async () => {
+   const orders: Record<number, Order> = { 1: { id: 1, shipped: false, active: true, meta: {} } };
+@@ -8,3 +8,33 @@ test("ship marks the order shipped", async () => {
+   await new OrderService(repo).ship(1);
+   assert.equal(orders[1].shipped, true);
+ });
++
++function makeRepo(orders: Record<number, Order>, failSave = false): OrderRepository {
++  return {
++    get: async (id) => orders[id],
++    save: async (o) => {
++      if (failSave) throw new Error("db down");
++      orders[o.id] = o;
++    },
++  };
++}
++
++test("cancel marks the order cancelled and saves it", async () => {
++  const orders: Record<number, Order> = { 1: { id: 1, shipped: false, active: true, meta: {} } };
++  await new OrderService(makeRepo(orders)).cancel(1);
++  assert.equal(orders[1].isCancelled, true);
++});
++
++test("cancel refuses a shipped order", async () => {
++  const orders: Record<number, Order> = { 1: { id: 1, shipped: true, active: true, meta: {} } };
++  await assert.rejects(() => new OrderService(makeRepo(orders)).cancel(1), OrderError);
++  assert.notEqual(orders[1].isCancelled, true);
++});
++
++test("cancel wraps a save failure with the original as cause", async () => {
++  const orders: Record<number, Order> = { 1: { id: 1, shipped: false, active: true, meta: {} } };
++  await assert.rejects(
++    () => new OrderService(makeRepo(orders, true)).cancel(1),
++    (e: unknown) => e instanceof OrderError && (e.cause as Error).message === "db down",
++  );
++});
