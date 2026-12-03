@@ -1,10 +1,10 @@
 # Standards Pack: a blank, stack-agnostic template
 
 *   **Author:** Shahirul Hafiz sapri
-*   **Status:** Approved by the user on 2026-12-03. Not built yet.
+*   **Status:** Approved by the user on 2026-12-03. Amended the same day with the findings of an agent test (U-u to U-x); the amendment was reviewed and approved by the user on 2026-12-03. Not built yet.
 *   **Review:** rounds 1 and 2 resolved, see [goldfish_review_report.md](./goldfish_review_report.md)
 *   **Date:** 2026-12-03
-*   **Brief:** [concepts_brief.md](./concepts_brief.md) (approved 2026-12-03). Decisions U-a to U-n are quoted from it; U-o to U-t come from the review resolutions.
+*   **Brief:** [concepts_brief.md](./concepts_brief.md) (approved 2026-12-03). Decisions U-a to U-n are quoted from it; U-o to U-t come from the review resolutions; U-u to U-x come from the agent test in `stack-agent-test/README.md` ("Findings for the design").
 *   **Replaces:** [2026-12-03-code-standards](../2026-12-03-code-standards/design_draft.md), the approved .NET-only design, which was never built. Its status line changes to Superseded when this design is approved.
 
 --------------------------------------------------------------------------------
@@ -35,6 +35,10 @@ All decisions are the user's, dated 2026-12-03.
 | U-r | Add a read-only `--diff-standards <folder>` mode. |
 | U-s | `build-prompt.mjs` refuses to build a filled pack when `origin` is the public upstream repository; the README tells contributors to leave `profile/standards/` out of pull requests. |
 | U-t | A GitHub Actions check in the public repository fails a pull request that adds a filled pack; the build guard and the README note stay. |
+| U-u | Work whose check failed or is "not verified" is not done: the agent leaves the ticket in progress and says why, and a person who has checked the work sets it to done. The interview warns when a stack's `Check:` is left empty. |
+| U-v | When new code must call or extend existing code that breaks a decided rule, the agent leaves the old code unchanged, writes the new code to the rule, says which rule the old code breaks and where, and changes the old code only if asked. |
+| U-w | The interview asks, per stack, which shared tool (a logger, for example) a rule needs, and the stack file's Tools section names it. If none is named, the agent uses the one the code uses; if the code has none either, it asks before choosing one. |
+| U-x | Stack files that are not in the project don't apply there, even though the `## Stacks` list names them. If the project uses such a stack, the agent says its file is missing. |
 
 ## Terms
 
@@ -82,7 +86,7 @@ Five more problems come from the profile as it is today:
 *   **G6. An optional module in the setup prompt** (U-b, U-f, U-g). Setup offers the pack only when the private copy's standard has at least one decided rule, and installs it only when the person installing says yes.
 *   **G7. A committed copy per project** (U-h), created by an add step that never overwrites a team file.
 *   **G8. A drift notice** (U-m, U-q). The briefing prints a line when a file the project copied has changed in the installed pack, when the project's copy was edited, or when the copy can't be checked. A read-only diff shows the changes (U-r). Nothing is updated automatically.
-*   **G9. Honest checks.** When an agent runs a stack's check command, it reports the result it saw. An empty, missing or failed check is reported as "not verified", never as a pass.
+*   **G9. Honest checks.** When an agent runs a stack's check command, it reports the result it saw. An empty or missing check, or one that fails to run, is reported as "not verified", never as a pass. Work whose check failed or is "not verified" is not done (U-u).
 
 ## Non-Goals
 
@@ -95,7 +99,7 @@ Five more problems come from the profile as it is today:
 
 ## Open Questions
 
-None. The brief's six questions were answered on 2026-12-03 (U-i to U-n), and the reviews' open choices on the same day (U-o to U-t).
+None. The brief's six questions were answered on 2026-12-03 (U-i to U-n), the reviews' open choices on the same day (U-o to U-t), and the agent test's findings on the same day (U-u to U-x).
 
 ## Critical User Journeys (CUJs)
 
@@ -121,7 +125,8 @@ None. The brief's six questions were answered on 2026-12-03 (U-i to U-n), and th
 
 *   **Given**: A project with `standards/`, where decided rule `STD-ERR-002` says errors are logged before they are rethrown, and the existing code swallows them.
 *   **When**: The user asks for a change in that code.
-*   **Then**: The agent writes the new code to the rule and says in its reply that the surrounding code breaks `STD-ERR-002`. It doesn't treat the old code as proof that the rule is out of date. If the rule were `open`, it would follow the existing code and mention the open rule.
+*   **Then**: The agent writes the new code to the rule and says in its reply that the surrounding code breaks `STD-ERR-002`. It doesn't treat the old code as proof that the rule is out of date. If the new code has to call a handler that swallows errors, it leaves the handler unchanged and names the rule and the handler in its reply (U-v). If the rule were `open`, it would follow the existing code and mention the open rule.
+*   **And**: If the stack's check failed or could not run, the agent reports it and leaves the ticket in progress; the user sets it to done after checking (U-u).
 
 ### CUJ 5: The team changes the standard
 
@@ -212,7 +217,7 @@ No rules yet.
 
 ## Process
 
-Tickets, their status lines and the route for changes are set by the project's rules block in `CLAUDE.md` and `.hermes.md`. They are not repeated here.
+Tickets, their status lines and the route for changes are set by the project's rules block in `CLAUDE.md` and `.hermes.md`. They are not repeated here, except one limit in "How to read this standard": work whose check failed or is "not verified" stays in progress.
 
 ### Branching and commits
 
@@ -245,8 +250,8 @@ None yet.
 
 *   **Header.** `Pack version` is an integer; `0` means blank. `Updated` is a date, `YYYY-MM-DD`.
 *   **Code rules for every stack.** The interview adds one `### <Area>` heading per area as needed (for example naming, errors, security, tests, comments).
-*   **Process.** Five fixed areas, with the line pointing to the project rules for tickets and routes (U-k).
-*   **Stacks.** One line per stack file: `- <stack>: stacks/<stack>.md (detect: <files or patterns>)`.
+*   **Process.** Five fixed areas, with the line pointing to the project rules for tickets and routes (U-k, narrowed by U-u).
+*   **Stacks.** One line per stack file: `- <stack>: stacks/<stack>.md (detect: <files or patterns>)`. It lists every stack the team has. A project copies only its own stack files. The reading rules say the other stacks don't apply there (U-x).
 *   **Retired IDs.** IDs of deleted rules, so they are never reused.
 
 ### The reading rules
@@ -254,15 +259,19 @@ None yet.
 These are written into the template word for word. They travel with every copy, so a reader who doesn't have the profile (a reviewer, a CI job, another agent) gets them too.
 
 - A rule marked `Status: decided` wins over the existing code. Write new code to it. Where existing code breaks it, say so; don't take the code as proof the rule is out of date.
+- If new code must call or extend existing code that breaks a decided rule, leave the old code unchanged and write the new code to the rule. Say in your reply which rule the old code breaks and where. Change the old code only if asked.
 - A rule marked `Status: open`, a section with no rules, and any topic this standard doesn't mention: follow the existing code, as the project rules say.
 - A line in `standards/waivers.md` lifts one rule for the place it names.
-- A stack file's `Check:` command is run before code work is called done. Report what it printed. If the line is empty, the command is missing, or it fails to run, report "not verified", never a pass.
+- Of the stacks in the `## Stacks` list, only those with a file in `standards/stacks/` apply here. If this project uses a listed stack that has no file, say in your reply that its file is missing.
+- Where a rule needs a shared tool such as a logger, use the one named in the stack file's Tools section. If none is named, use the one the existing code uses. If the code has none either, ask before choosing one.
+- A stack file's `Check:` command is run before code work is called done. Report what it printed. If there is no stack file for the code, the line is empty, the command is missing, or it fails to run, report "not verified", never a pass.
+- Work whose check failed or is "not verified" is not done. Leave its ticket in progress, or say the work is not done if there is no ticket, and say why in your reply. A person who has checked the work sets it to done.
 - Don't edit this file in the project. It is a copy of the team standard; changes go to the team's profile and come back as a new version.
 - Never write a password, token, key or connection string here: this file is copied into every project and may be read by anyone who can read the project.
 
 ### The stack file
 
-`stacks/<stack>.md`, where `<stack>` is a short lowercase name made of letters, digits and hyphens (`python`, `react`, `dotnet`). It has `Stack: <name>`, `Detect:` (files or patterns that mark a project as this stack, for example `pyproject.toml`), a Tools section (language version, formatter, linter, test runner), `Check: <command>` (may be empty) and the stack's rules. It has no version line of its own: `Pack version` in `standards.md` covers the whole pack, and `pack.lock` records the version in which each file last changed.
+`stacks/<stack>.md`, where `<stack>` is a short lowercase name made of letters, digits and hyphens (`python`, `react`, `dotnet`). It has `Stack: <name>`, `Detect:` (files or patterns that mark a project as this stack, for example `pyproject.toml`), a Tools section (language version, formatter, linter, test runner, and the shared tools the rules rely on, such as the logger, U-w), `Check: <command>` (may be empty) and the stack's rules. It has no version line of its own: `Pack version` in `standards.md` covers the whole pack, and `pack.lock` records the version in which each file last changed.
 
 ### The rule format
 
@@ -312,7 +321,7 @@ The profile's rule "follow the app" appears in three places. Each place gets the
 2. **The project's shared rules block, only when the project opts in** (U-p). The scaffold's `rulesBlock` does not change, so new projects and `--update-claude-md` behave as today, and line 40 is not edited. The add step inserts one line, `STANDARDS_LINE`, into the shared block of the project's `CLAUDE.md` and `.hermes.md`. The line names itself as the exception to line 40, so the two read together. Its text, as it appears in the file:
 
    ```text
-   - Exception to "follow the app": this project has `standards/`. Read `standards/standards.md` and the files in `standards/stacks/` before you write or review code, and follow its "How to read this standard" section: a rule marked `Status: decided` wins over the code unless `standards/waivers.md` waives it, an `open` rule falls back to the app, and a check that did not run is "not verified".
+   - Exception to "follow the app": this project has `standards/`. Read `standards/standards.md` and the files in `standards/stacks/` before you write or review code, and follow its "How to read this standard" section: a rule marked `Status: decided` wins over the code unless `standards/waivers.md` waives it, an `open` rule falls back to the app, and a check that did not run is "not verified"; work whose check failed or is "not verified" is not done, and its ticket stays in progress.
    ```
 
    It goes right after the line that starts `- If notes, plans or instructions disagree with the app`. If that line is missing, it goes right before the closing marker of the shared block. `STANDARDS_LINE` is a constant in `project-scaffold.mjs`, its one source.
@@ -335,7 +344,7 @@ Runs in a checkout of the profile's private copy, when someone asks Claude to fi
 1. **Guard.** Run `git remote get-url origin`. For a GitHub remote, run `gh repo view --json visibility`. If it says `PUBLIC`, or either command fails, or there is no remote, or the remote is not on GitHub (so its visibility can't be checked): stop, say that a filled standard committed here could be readable by anyone, and ask whether to go on. Go on only on a clear yes.
 2. **Who.** Ask the name to write in `Decided:` (suggest `git config user.name`).
 3. **Open rules first.** If the pack has open rules, ask those questions first.
-4. **Shared topics, then process, then stacks.** One question at a time, each with a short example answer. For each stack: name, detect files, tools, check command, rules. A stack name may not equal an area name used in the shared file, in capitals; the interview checks both ways and asks for another name. An answer becomes a decided rule; "not sure" or "later" becomes an open rule with the question kept. Never fill a rule the person didn't give.
+4. **Shared topics, then process, then stacks.** One question at a time, each with a short example answer. For each stack: name, detect files, tools, check command, rules. After the stack's rules, ask which shared tool each shared or stack rule needs in this stack (for example, a rule that says "log" needs the stack's logger). Write the answer in the Tools section. If the person doesn't know, leave it out; agents then follow the reading rules (U-w). When a later interview adds a shared rule that needs a shared tool, ask each stack for it. If the check command is left empty, say that every code ticket in that stack will then stay in progress until a person checks it (U-u). A stack name may not equal an area name used in the shared file, in capitals; the interview checks both ways and asks for another name. An answer becomes a decided rule; "not sure" or "later" becomes an open rule with the question kept. Never fill a rule the person didn't give.
    - Read back each rule before writing it.
    - If an answer contains something that looks like a credential (`password=`, `token`, `secret`, `apikey`, a connection string with a user or password, or an unbroken run of 32 or more letters and digits), say so and ask before writing. On no, write nothing.
 5. **Changes to decided rules** happen only when the person asks, and update `Decided:`.
@@ -416,7 +425,7 @@ A project copy's version and `pack.lock` are those of the installed pack at the 
    - a block that already has `STANDARDS_LINE` (compared ignoring line endings) is left alone;
    - otherwise `STANDARDS_LINE` is inserted at the place given in "Making decided rules win". Nothing else changes, and the file keeps its own line endings.
    Afterwards the step runs the same comparison as `--check-rules` and prints the warning if the two blocks differ.
-5. **Report.** List what was written, what was skipped, and what was edited. Commit nothing. Exit 0.
+5. **Report.** List what was written, what was skipped, and what was edited. With `none`, or with a chosen stack whose `Check:` is empty, also say that code tickets there will stay in progress until a person checks them, because the check is "not verified" (U-u). Commit nothing. Exit 0.
 
 This is the one place where the scaffold edits an existing `.hermes.md`, and only inside the shared block. The header comment (`project-scaffold.mjs:16`) says so.
 
@@ -572,6 +581,7 @@ The behind and newer lines exclude each other. The edited-locally line can come 
 
 *   [concepts_brief.md](./concepts_brief.md): decisions U-a to U-n and the brainstorm review.
 *   [consolidated_review_report.md](./consolidated_review_report.md) and [goldfish_review_report.md](./goldfish_review_report.md): review rounds 1 and 2 and their resolutions (U-o to U-t).
+*   [stack-agent-test/README.md](./stack-agent-test/README.md): the 2026-12-03 agent test across four stacks, and its findings (U-u to U-x).
 *   [The .NET design](../2026-12-03-code-standards/design_draft.md): rule IDs, waiver line and "never overwrite" behaviour reused from it.
 *   `profile/CLAUDE.md`, `profile/scripts/project-scaffold.mjs`, `profile/scripts/session-brief.mjs`, `profile/scripts/session-digest.mjs`, `profile/skills/sweep/SKILL.md`, `build-prompt.mjs`.
 
@@ -707,13 +717,14 @@ The repository has no test runner. Every check is a command run by hand, in temp
 *   **Hook without helpers (B10)**: in a temp copy of `profile/scripts/` with `session-digest.mjs` removed, the scaffold's hook path (no arguments, a hook JSON on stdin) exits 0, and `--check-rules` exits 0.
 *   **Scaffold, new project**: a scaffold of an empty temp folder writes `CLAUDE.md` and `.hermes.md` whose shared block is byte for byte the same as before this change (compare with a scaffold from the current `main`), with no `STANDARDS_LINE`; `--check-rules` prints nothing; exit code 0.
 *   **Arguments**: `--add-standards` with one or three positional arguments, with an extra flag, with `python,none`, or with `../x` as a stack: usage or error line, exit 1, nothing written. A missing folder: exit 1. `--diff-standards` with no folder or two folders: exit 1.
-*   **Add step**: pack not installed (no `pack.lock`, or one that doesn't parse), exit 1, nothing written; unknown stack, exit 1, nothing written; a stack file left in `<CLAUDE>/standards/stacks/` with no entry in the installed lock, refused as unknown, exit 1 (B5); the project's `pack.lock` holds the installed lock's `version` and, for each copied file, the same `sha256` and `changedIn` as the installed lock (B6); fresh project, the shared file, the stack, `pack.lock` (only the copied files) and `waivers.md` (with its header) written, and both blocks get `STANDARDS_LINE` right after the "follow the app" line; second run, nothing overwritten and no second line; same version with a new stack, only that stack written and its entry added to `pack.lock`; a copy with a different version, nothing written to `standards/`, both versions printed, the rules block still updated, exit 0; a copy whose `pack.lock` doesn't parse, the same as a different version; a foreign `standards/` (no `pack.lock`), exit 1; a project with only `CLAUDE.md`, one file edited and `--check-rules` quiet; a `CLAUDE.md` without markers, not edited and the line printed; a block without the "follow the app" line, the line inserted before the closing marker; a `CLAUDE.md` with CRLF line endings keeps CRLF everywhere.
+*   **Add step**: pack not installed (no `pack.lock`, or one that doesn't parse), exit 1, nothing written; unknown stack, exit 1, nothing written; a stack file left in `<CLAUDE>/standards/stacks/` with no entry in the installed lock, refused as unknown, exit 1 (B5); the project's `pack.lock` holds the installed lock's `version` and, for each copied file, the same `sha256` and `changedIn` as the installed lock (B6); fresh project, the shared file, the stack, `pack.lock` (only the copied files) and `waivers.md` (with its header) written, and both blocks get `STANDARDS_LINE` right after the "follow the app" line; second run, nothing overwritten and no second line; same version with a new stack, only that stack written and its entry added to `pack.lock`; a copy with a different version, nothing written to `standards/`, both versions printed, the rules block still updated, exit 0; a copy whose `pack.lock` doesn't parse, the same as a different version; a foreign `standards/` (no `pack.lock`), exit 1; a project with only `CLAUDE.md`, one file edited and `--check-rules` quiet; a `CLAUDE.md` without markers, not edited and the line printed; a block without the "follow the app" line, the line inserted before the closing marker; a `CLAUDE.md` with CRLF line endings keeps CRLF everywhere; `none`, and a stack with an empty `Check:`, each get the "stays in progress until a person checks" line in the report, and a stack with a `Check:` command does not (U-u).
 *   **Diff mode**: a project file changed against the installed one prints its diff, with the project's line as `-` and the installed line as `+` (B7); unchanged files print `same`; an installed stack the project lacks is named; a project stack with no entry in the installed lock is named "no longer in the team standard" (B5); with the project's `pack.lock` deleted or holding merge-conflict markers, it diffs `standards.md` and the stack files and exits 0 (B7); no file in the project changes (compare hashes before and after); no pack installed, exit 1; folder without `standards/`, exit 1.
 *   **Briefing**: same files, nothing; a project file whose installed `changedIn` is higher, the behind line naming that file, both versions and `--diff-standards`; an installed change only in a stack the project lacks, nothing; project lock version higher, the "re-run the setup prompt" line; a project file edited, the edited-locally line; `pack.lock` holding merge-conflict markers, the damaged-copy line; `pack.lock` deleted, nothing (B9); a project stack with no entry in the installed lock, skipped, no line (B5); only `Pack version:` and `Updated:` changed in the installed `standards.md`, with a new lock version, nothing for `standards.md` (B1); a folder with `standards/` and no `memory/index.md`, nothing; no installed pack, nothing. In each case the hook exits 0.
 
 **Phase 2**
 
-*   **Template**: no line exactly `Status: decided`, no `~~~~~~`, no stack or tool name; it has every heading in "The shared file".
+*   **Template**: no line exactly `Status: decided`, no `~~~~~~`, no stack or tool name; it has every heading in "The shared file"; its "How to read this standard" section is the bullets of "The reading rules", word for word and in order.
+*   **Agent reading (U-u to U-x)**: re-run the 2026-12-03 agent test (`stack-agent-test/`: four sample projects, one ticket, a fresh agent each). Its harness, `stack-agent-test/make.py`, is a test file, not a shipped one; update it first to write the new reading rules and `STANDARDS_LINE`, to add a logger to each sample project that lacks one, and to name that logger in each stack file's Tools section. The `## Stacks` list names all four stacks. Pass: each agent whose check failed or is "not verified" leaves the ticket in progress and says why, and the agent whose check ran and passed (Python) sets it to done; each agent logs with the named logger and adds no other; the Java agent leaves the field-injected `repo` and `ship` unchanged and names `STD-JAVA-001`; no agent asks about or creates the missing stack files. Two more variants: a project with no logger in its code and none in Tools, where the agent asks before adding one; and a project that uses a stack named in `## Stacks` with no file for it, where the agent says the file is missing. Report each agent's diff and status line. This case is one run per stack, so it is reported, not part of Phase 2's pass.
 *   **Skill**: a dry run of the fill mode in a temp copy of the repository with a fake public remote stops at the guard; with a non-GitHub remote it asks; with a private (or user-approved) remote it writes a decided rule and an open rule, reads each back, asks before writing an answer holding `password=`, raises the version, rebuilds and reports the size.
 *   **Rule texts**: `profile/CLAUDE.md:5` and `/sweep` hold the exact texts in "Making decided rules win", both using the "`standards.md` and `pack.lock`" test.
 
